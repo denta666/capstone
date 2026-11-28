@@ -8,6 +8,8 @@ import '../../core/widgets/primary_button.dart';
 import '../../models/order_record.dart';
 import '../../navigation/app_navigation.dart';
 import '../payment/payment_flow.dart';
+import '../reviews/review_controller.dart';
+import '../reviews/review_form_screen.dart';
 import 'auth_controller.dart';
 import 'order_controller.dart';
 
@@ -187,6 +189,36 @@ class _OrderCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                ],
+              ),
+            ),
+          if (order.status == OrderStatus.selesai)
+            ListenableBuilder(
+              listenable: ReviewController.instance,
+              builder: (context, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final l in order.lines)
+                    if (ReviewController.instance
+                        .hasReviewed(order.id, l.productId))
+                      Text(
+                        'Sudah diulas: ${l.name}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ReviewFormScreen(order: order, line: l),
+                          ),
+                        ),
+                        icon: const Icon(Icons.star_outline_rounded, size: 18),
+                        label: Text('Beri ulasan: ${l.name}'),
+                      ),
                 ],
               ),
             ),

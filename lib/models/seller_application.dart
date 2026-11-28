@@ -8,6 +8,25 @@ extension ApplicationStatusX on ApplicationStatus {
       };
 }
 
+/// Jenis penjual. Tidak ada yang wajib punya izin usaha.
+enum SellerType { rumahan, kelompok, usaha }
+
+extension SellerTypeX on SellerType {
+  String get label => switch (this) {
+        SellerType.rumahan => 'Perorangan / rumahan',
+        SellerType.kelompok => 'Kelompok / bank sampah',
+        SellerType.usaha => 'Usaha terdaftar',
+      };
+
+  String get hint => switch (this) {
+        SellerType.rumahan =>
+          'Olah sendiri di rumah. Tidak perlu toko atau izin usaha.',
+        SellerType.kelompok =>
+          'Dikelola bersama, misalnya PKK, bank sampah, atau komunitas.',
+        SellerType.usaha => 'Sudah punya usaha atau izin (NIB/PIRT).',
+      };
+}
+
 class SellerApplication {
   const SellerApplication({
     required this.email,
@@ -21,6 +40,8 @@ class SellerApplication {
     required this.submittedAt,
     required this.status,
     this.rejectionNote,
+    this.sellerType = SellerType.rumahan,
+    this.photoPaths = const [],
   });
 
   final String email;
@@ -34,6 +55,10 @@ class SellerApplication {
   final DateTime submittedAt;
   final ApplicationStatus status;
   final String? rejectionNote;
+  final SellerType sellerType;
+
+  /// Foto produk / tempat produksi (opsional).
+  final List<String> photoPaths;
 
   SellerApplication copyWith({
     ApplicationStatus? status,
@@ -51,6 +76,8 @@ class SellerApplication {
       submittedAt: submittedAt,
       status: status ?? this.status,
       rejectionNote: rejectionNote ?? this.rejectionNote,
+      sellerType: sellerType,
+      photoPaths: photoPaths,
     );
   }
 }

@@ -64,7 +64,7 @@ class HomeScreen extends StatelessWidget {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Cari kompos, maggot BSF, pupuk...',
+                            'Cari kompos, pupuk, komposter...',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14,
@@ -155,7 +155,8 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            // ---------- Kategori ----------
+            // ---------- Kategori (disembunyikan kalau hanya satu) ----------
+            if (DummyData.categories.length > 1) ...[
             const _SectionHeader(title: 'Kategori'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -176,6 +177,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ],
 
             // ---------- Produk unggulan ----------
             _SectionHeader(
@@ -222,7 +224,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.spa_rounded,
                 title: 'Mulai Produksi',
                 subtitle:
-                    'Belajar membuat kompos dan budidaya maggot BSF dari nol',
+                    'Belajar membuat kompos di rumah dari nol',
                 onTap: () => mainTabIndex.value = 2,
               ),
             ),
@@ -241,9 +243,9 @@ class HomeScreen extends StatelessWidget {
                     ),
                     Divider(height: 24),
                     _RecommendationRow(
-                      icon: Icons.bug_report_rounded,
-                      material: 'Sisa makanan',
-                      result: 'Umumnya cocok untuk pakan maggot BSF',
+                      icon: Icons.restaurant_rounded,
+                      material: 'Sisa nasi dan lauk matang',
+                      result: 'Umumnya dipisah, tidak cocok untuk kompos rumahan',
                     ),
                     Divider(height: 24),
                     _RecommendationRow(
@@ -271,7 +273,7 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.smart_toy_rounded,
                 title: 'Tanya EcoBot',
                 subtitle:
-                    'Bau kompos, pakan maggot, sampai cara menjual hasil produksi',
+                    'Bau kompos, kompos tidak matang, sampai cara menjual hasil',
                 onTap: () => mainTabIndex.value = 3,
               ),
             ),

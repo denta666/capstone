@@ -162,27 +162,6 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
-            _label('Jenis produksi'),
-            SegmentedButton<ProductionType>(
-              segments: const [
-                ButtonSegment(
-                  value: ProductionType.kompos,
-                  label: Text('Kompos'),
-                  icon: Icon(Icons.grass_rounded),
-                ),
-                ButtonSegment(
-                  value: ProductionType.maggot,
-                  label: Text('Maggot BSF'),
-                  icon: Icon(Icons.bug_report_rounded),
-                ),
-              ],
-              selected: {_type},
-              onSelectionChanged: (s) => setState(() => _type = s.first),
-              showSelectedIcon: false,
-              style: segStyle,
-            ),
-            const SizedBox(height: 18),
-
             TextFormField(
               controller: _dateC,
               readOnly: true,

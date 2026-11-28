@@ -31,13 +31,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       icon: Icons.storefront_rounded,
       title: 'Belanja Produk Olahan Organik',
       description:
-          'Temukan kompos, maggot BSF, dan pupuk organik dari para penjual mitra.',
+          'Temukan kompos berkualitas dari para penjual mitra.',
     ),
     _OnboardPage(
       icon: Icons.spa_rounded,
       title: 'Belajar Produksi dari Nol',
       description:
-          'Ikuti panduan bertahap untuk membuat kompos dan membudidayakan maggot BSF di rumah.',
+          'Ikuti panduan bertahap untuk membuat kompos di rumah.',
     ),
     _OnboardPage(
       icon: Icons.smart_toy_rounded,

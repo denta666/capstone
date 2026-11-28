@@ -18,7 +18,7 @@ class MainShell extends StatelessWidget {
       title: 'EcoBot',
       icon: Icons.smart_toy_rounded,
       message:
-          'EcoBot adalah asisten pintar untuk produksi kompos dan maggot BSF. Fitur ini hanya untuk pengguna yang sudah masuk. Daftar dan masuk dulu, ya.',
+          'EcoBot adalah asisten pintar untuk pembuatan kompos. Fitur ini hanya untuk pengguna yang sudah masuk. Daftar dan masuk dulu, ya.',
       child: ChatbotScreen(),
     ),
     AccountScreen(),

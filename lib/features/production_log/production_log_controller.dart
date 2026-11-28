@@ -21,9 +21,9 @@ class ProductionLogController extends ChangeNotifier {
     ),
     ProductionRecord(
       id: 'contoh2',
-      type: ProductionType.maggot,
+      type: ProductionType.kompos,
       startDate: DateTime(2026, 10, 12),
-      material: 'Sisa makanan rumah tangga',
+      material: 'Daun kering dan sisa sayur dapur',
       inputKg: 30,
       cost: 40000,
       notes: 'Contoh data demo.',

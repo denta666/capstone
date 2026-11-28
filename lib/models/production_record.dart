@@ -1,10 +1,9 @@
-enum ProductionType { kompos, maggot }
+enum ProductionType { kompos }
 
 enum ProductionStatus { berjalan, selesai, gagal }
 
 extension ProductionTypeX on ProductionType {
-  String get label =>
-      this == ProductionType.kompos ? 'Kompos' : 'Maggot BSF';
+  String get label => 'Kompos';
 }
 
 extension ProductionStatusX on ProductionStatus {

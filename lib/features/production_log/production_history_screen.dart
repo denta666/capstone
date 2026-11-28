@@ -320,7 +320,6 @@ class _RecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = record;
-    final isCompost = r.type == ProductionType.kompos;
     final eff = r.efficiency;
     final perKg = r.costPerKg;
 
@@ -337,10 +336,8 @@ class _RecordCard extends StatelessWidget {
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  isCompost
-                      ? Icons.grass_rounded
-                      : Icons.bug_report_rounded,
+                child: const Icon(
+                  Icons.grass_rounded,
                   color: AppColors.primary,
                 ),
               ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../core/widgets/app_image.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/input_style.dart';
 import '../../core/utils/id_format.dart';
@@ -11,8 +13,8 @@ import '../../models/user_account.dart';
 import '../seller/seller_dashboard_screen.dart';
 import 'auth_controller.dart';
 
-const _productTypes = ['Kompos', 'Maggot BSF', 'Pupuk organik', 'Perlengkapan'];
 const _sources = ['Produksi sendiri', 'Kelompok / bank sampah', 'Reseller'];
+const _maxPhotos = 3;
 
 class SellerApplicationScreen extends StatefulWidget {
   const SellerApplicationScreen({super.key});
@@ -30,8 +32,9 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
   final _phone = TextEditingController();
   final _desc = TextEditingController();
 
-  final Set<String> _types = {};
   String _source = _sources.first;
+  SellerType _type = SellerType.rumahan;
+  final List<String> _photos = [];
   bool _a1 = false;
   bool _a2 = false;
   bool _a3 = false;
@@ -52,8 +55,10 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
         _address.text = prev.address;
         _desc.text = prev.description;
         _phone.text = prev.phone;
-        _types.addAll(prev.productTypes);
         _source = prev.source;
+        _type = prev.sellerType;
+        _photos.addAll(prev.photoPaths);
+        if (prev.storeName == user.name) _store.clear();
       }
     }
   }
@@ -74,13 +79,27 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
+  Future<void> _addPhoto() async {
+    if (_photos.length >= _maxPhotos) return;
+    try {
+      final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 80,
+      );
+      if (x != null && mounted) setState(() => _photos.add(x.path));
+    } catch (_) {
+      _say('Foto tidak bisa dibuka. Coba lagi.');
+    }
+  }
+
   Future<void> _submit(UserAccount user) async {
     setState(() => _submitted = true);
 
     final formOk = _formKey.currentState!.validate();
-    final typesOk = _types.isNotEmpty;
     final agreeOk = _a1 && _a2 && _a3;
-    if (!formOk || !typesOk || !agreeOk) return;
+    if (!formOk || !agreeOk) return;
 
     setState(() => _loading = true);
     await Future.delayed(const Duration(milliseconds: 500));
@@ -89,8 +108,12 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
     final err = AuthController.instance.submitSellerApplication(
       SellerApplication(
         email: user.email,
-        storeName: _store.text.trim(),
-        productTypes: _productTypes.where(_types.contains).toList(),
+        storeName: _store.text.trim().isEmpty
+            ? user.name
+            : _store.text.trim(),
+        sellerType: _type,
+        photoPaths: List.of(_photos),
+        productTypes: const ['Kompos'],
         source: _source,
         city: _city.text.trim(),
         address: _address.text.trim(),
@@ -216,7 +239,8 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
     return AppCard(
       child: Column(
         children: [
-          _infoRow('Nama usaha', a.storeName),
+          _infoRow('Jenis penjual', a.sellerType.label),
+          _infoRow('Nama toko', a.storeName),
           _infoRow('Jenis produk', a.productTypes.join(', ')),
           _infoRow('Sumber produk', a.source),
           _infoRow('Lokasi', a.city),
@@ -433,72 +457,67 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Syarat menjadi Penjual / Mitra',
+                    'Mulai berjualan dengan mudah',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 8),
-                  _requirementRow('Memiliki akun pembeli yang aktif'),
-                  _requirementRow('Nomor HP aktif yang bisa dihubungi'),
-                  _requirementRow(
-                    'Menjual produk olahan sampah organik: kompos, maggot BSF, pupuk organik, atau perlengkapannya',
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Kamu tidak perlu punya toko atau izin usaha untuk mulai berjualan.',
+                    style: TextStyle(fontSize: 13, height: 1.4),
                   ),
-                  _requirementRow('Informasi usaha lengkap dan benar'),
-                  _requirementRow('Menyetujui ketentuan mitra di bawah'),
+                  const SizedBox(height: 8),
+                  _requirementRow('Punya akun EcoHome dan nomor HP aktif'),
+                  _requirementRow(
+                    'Menjual hasil olahan sampah organik: kompos',
+                  ),
+                  _requirementRow(
+                    'Alamat lengkapmu tidak ditampilkan ke pembeli, hanya kota',
+                  ),
                 ],
               ),
             ),
 
-            _sectionLabel('Data usaha'),
+            _sectionLabel('Kamu berjualan sebagai'),
+            RadioGroup<SellerType>(
+              groupValue: _type,
+              onChanged: (v) => setState(() => _type = v ?? _type),
+              child: Column(
+                children: [
+                  for (final t in SellerType.values)
+                    RadioListTile<SellerType>(
+                      value: t,
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      activeColor: AppColors.primary,
+                      title: Text(
+                        t.label,
+                        style: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                      subtitle:
+                          Text(t.hint, style: const TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
+            ),
+
+            _sectionLabel('Nama toko (boleh dikosongkan)'),
             TextFormField(
               controller: _store,
               autovalidateMode: auto,
               textCapitalization: TextCapitalization.words,
               decoration: appInputDecoration(
-                'Nama usaha / toko',
+                'Nama toko',
+                hint: 'Kosong = memakai namamu: ${user.name}',
                 prefixIcon: const Icon(Icons.storefront_outlined),
               ),
-              validator: (v) => (v == null || v.trim().length < 3)
-                  ? 'Isi nama usaha (minimal 3 huruf)'
-                  : null,
+              validator: (v) {
+                final t = v?.trim() ?? '';
+                return (t.isNotEmpty && t.length < 3)
+                    ? 'Minimal 3 huruf, atau kosongkan'
+                    : null;
+              },
             ),
-
-            _sectionLabel('Jenis produk yang dijual'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final t in _productTypes)
-                  FilterChip(
-                    label: Text(t),
-                    selected: _types.contains(t),
-                    onSelected: (v) => setState(() {
-                      if (v) {
-                        _types.add(t);
-                      } else {
-                        _types.remove(t);
-                      }
-                    }),
-                    showCheckmark: false,
-                    selectedColor: AppColors.primary,
-                    backgroundColor: Colors.white,
-                    shape: const StadiumBorder(),
-                    side: BorderSide(
-                      color: _types.contains(t)
-                          ? AppColors.primary
-                          : AppColors.border,
-                    ),
-                    labelStyle: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _types.contains(t)
-                          ? Colors.white
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-              ],
-            ),
-            if (_submitted && _types.isEmpty)
-              _errorText('Pilih minimal satu jenis produk'),
 
             _sectionLabel('Sumber produk'),
             Wrap(
@@ -552,11 +571,11 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: appInputDecoration(
-                'Alamat usaha',
+                'Alamat lengkap (tidak ditampilkan ke pembeli)',
                 prefixIcon: const Icon(Icons.location_on_outlined),
               ),
               validator: (v) => (v == null || v.trim().length < 10)
-                  ? 'Isi alamat lengkap (minimal 10 karakter)'
+                  ? 'Isi alamat agar kurir bisa menjemput (minimal 10 karakter)'
                   : null,
             ),
             const SizedBox(height: 14),
@@ -581,12 +600,68 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
               maxLines: 6,
               textCapitalization: TextCapitalization.sentences,
               decoration: appInputDecoration(
-                'Deskripsi usaha',
-                hint: 'Ceritakan produk dan cara produksimu',
+                'Ceritakan produkmu',
+                hint: 'Contoh: kompos dari sisa dapur, dibuat sendiri di rumah',
               ),
               validator: (v) => (v == null || v.trim().length < 20)
                   ? 'Deskripsi minimal 20 karakter'
                   : null,
+            ),
+
+            _sectionLabel('Foto produk atau tempat produksi (boleh dilewati)'),
+            SizedBox(
+              height: 96,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (var i = 0; i < _photos.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: AppImage(
+                              assetPath: _photos[i],
+                              width: 96,
+                              height: 96,
+                              radius: 12,
+                            ),
+                          ),
+                          Positioned(
+                            right: 2,
+                            top: 2,
+                            child: InkWell(
+                              onTap: () => setState(() => _photos.removeAt(i)),
+                              child: const CircleAvatar(
+                                radius: 11,
+                                backgroundColor: Colors.black54,
+                                child: Icon(Icons.close,
+                                    size: 14, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_photos.length < _maxPhotos)
+                    InkWell(
+                      onTap: _addPhoto,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 96,
+                        height: 96,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                          color: Colors.white,
+                        ),
+                        child: const Icon(Icons.add_a_photo_outlined,
+                            color: AppColors.primary),
+                      ),
+                    ),
+                ],
+              ),
             ),
 
             _sectionLabel('Pernyataan'),
@@ -596,7 +671,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
               (v) => setState(() => _a1 = v),
             ),
             _agree(
-              'Produk yang saya jual sesuai deskripsi dan tidak mengandung sampah non-organik atau bahan berbahaya.',
+              'Produk yang saya jual sesuai deskripsi dan tidak mengandung bahan berbahaya.',
               _a2,
               (v) => setState(() => _a2 = v),
             ),
@@ -610,7 +685,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
 
             const SizedBox(height: 14),
             const Text(
-              'Demo ini tidak mengumpulkan dokumen identitas atau izin usaha. Di sistem nyata, dokumen diperiksa admin di server sebelum akun penjual diaktifkan.',
+              'Tidak perlu mengunggah KTP atau izin usaha. Admin hanya memeriksa data dan foto yang kamu isi. Usaha terdaftar bisa menambahkan izin nanti.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.4,

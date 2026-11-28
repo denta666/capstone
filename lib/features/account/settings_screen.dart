@@ -34,7 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   subtitle: const Text(
-                    'Pengingat jadwal perawatan kompos dan maggot',
+                    'Pengingat jadwal perawatan kompos',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),

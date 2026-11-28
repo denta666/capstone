@@ -29,7 +29,7 @@ class CartScreen extends StatelessWidget {
               ? EmptyState(
                   icon: Icons.shopping_cart_outlined,
                   title: 'Keranjang masih kosong',
-                  message: 'Yuk, cari kompos, maggot BSF, atau pupuk organik.',
+                  message: 'Yuk, cari kompos.',
                   actionLabel: 'Mulai belanja',
                   onAction: () {
                     Navigator.of(context).popUntil((r) => r.isFirst);

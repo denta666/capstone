@@ -323,6 +323,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           ),
 
           // ---------- Chip kategori ----------
+          if (categories.length > 2)
           SizedBox(
             height: 40,
             child: ListView.separated(

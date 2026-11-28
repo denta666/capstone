@@ -61,7 +61,7 @@ class ProductionScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             children: [
               const Text(
-                'Belum pernah membuat kompos atau budidaya maggot? Mulai dari sini, langkah demi langkah.',
+                'Belum pernah membuat kompos? Mulai dari sini, langkah demi langkah.',
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
@@ -234,8 +234,8 @@ class ProductionScreen extends StatelessWidget {
                     ),
                     Divider(height: 20),
                     _ScheduleRow(
-                      icon: Icons.restaurant_rounded,
-                      title: 'Atur pemberian pakan maggot',
+                      icon: Icons.autorenew_rounded,
+                      title: 'Aduk dan balik tumpukan kompos',
                       when: 'Besok',
                     ),
                     Divider(height: 20),
@@ -271,9 +271,9 @@ class ProductionScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1),
                     _RecommendRow(
-                      guide: GuideData.maggot,
-                      index: 0,
-                      onTap: () => _openStep(context, GuideData.maggot, 0),
+                      guide: GuideData.compost,
+                      index: 5,
+                      onTap: () => _openStep(context, GuideData.compost, 5),
                     ),
                     const Divider(height: 1),
                     _RecommendRow(
