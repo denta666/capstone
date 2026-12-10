@@ -8,6 +8,7 @@ import '../../data/dummy_data.dart';
 import '../../data/product_repository.dart';
 import '../../models/product.dart';
 import '../account/auth_controller.dart';
+import 'kompos_detector.dart';
 
 class SellerProductFormScreen extends StatefulWidget {
   const SellerProductFormScreen({super.key, this.product});
@@ -79,7 +80,29 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
         imageQuality: 80,
       );
       if (picked == null || !mounted) return; // dibatalkan
+      final previous = _imagePath;
       setState(() => _imagePath = picked.path);
+
+      final result = await KomposDetector.instance.check(picked.path);
+      if (!mounted || result == null || result.isKompos) return;
+      final keep = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Foto ini sepertinya bukan kompos'),
+          content: const Text(
+              'Pakai foto kompos yang jelas dan terang agar pembeli percaya. '
+              'Kalau fotonya sudah benar, kamu tetap boleh memakainya.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Ganti foto')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Tetap pakai')),
+          ],
+        ),
+      );
+      if (keep == false && mounted) setState(() => _imagePath = previous);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
