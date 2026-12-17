@@ -1,45 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import '../../core/api/api_client.dart';
 import '../../models/seller_application.dart';
 import '../../models/user_account.dart';
 import '../cart/cart_controller.dart';
+import 'order_controller.dart';
 
-class _Credential {
-  _Credential(this.password, this.account);
-
-  final String password;
-  UserAccount account;
-}
-
-/// Autentikasi SIMULASI lokal (di memori). Bukan sistem login produksi:
-/// kata sandi tidak di-hash dan semua data hilang saat aplikasi ditutup.
+/// Autentikasi lewat backend (POST /auth/login, /auth/register).
+/// Kata sandi tidak disimpan di aplikasi.
+///
+/// Pengajuan penjual masih lokal (belum tersambung ke server).
 class AuthController extends ChangeNotifier {
-  AuthController._() {
-    _users[demoBuyerEmail] = _Credential(
-      demoBuyerPassword,
-      const UserAccount(
-        name: 'Pengguna Demo',
-        email: demoBuyerEmail,
-        role: UserRole.pembeli,
-      ),
-    );
-    _users[demoSellerEmail] = _Credential(
-      demoSellerPassword,
-      const UserAccount(
-        name: 'Mitra Demo',
-        email: demoSellerEmail,
-        role: UserRole.penjual,
-      ),
-    );
-  }
+  AuthController._();
 
   static final AuthController instance = AuthController._();
 
+  // Akun contoh yang dibuat backend saat SEED_DEMO_DATA=true.
   static const demoBuyerEmail = 'demo@ecohome.id';
   static const demoBuyerPassword = 'demo1234';
   static const demoSellerEmail = 'mitra@ecohome.id';
   static const demoSellerPassword = 'mitra1234';
 
-  final Map<String, _Credential> _users = {};
   final Map<String, SellerApplication> _applications = {};
   UserAccount? _current;
 
@@ -49,44 +31,75 @@ class AuthController extends ChangeNotifier {
 
   SellerApplication? applicationOf(String email) => _applications[email];
 
-  /// Mengembalikan pesan error, atau null kalau berhasil.
-  String? login(String email, String password) {
-    final c = _users[email.trim().toLowerCase()];
-    if (c == null || c.password != password) {
-      return 'Email atau kata sandi salah';
-    }
-    _current = c.account;
+  static UserAccount _fromJson(Map<String, dynamic> u) {
+    // Role "admin" hanya dipakai di panel web, jadi di aplikasi dianggap pembeli.
+    final role = u['role'] == 'penjual' ? UserRole.penjual : UserRole.pembeli;
+    return UserAccount(
+      name: (u['name'] ?? '').toString(),
+      email: (u['email'] ?? '').toString(),
+      role: role,
+      phone: (u['phone'] ?? '').toString(),
+      address: (u['address'] ?? '').toString(),
+    );
+  }
+
+  void _startSession(Map<String, dynamic> d) {
+    ApiClient.instance.setTokens(
+      d['accessToken'] as String,
+      d['refreshToken'] as String,
+    );
+    _current = _fromJson(d['user'] as Map<String, dynamic>);
     notifyListeners();
-    return null;
+    unawaited(OrderController.instance.load());
+  }
+
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> login(String email, String password) async {
+    try {
+      final d = await ApiClient.instance.send(
+        'POST',
+        '/auth/login',
+        body: {'email': email.trim().toLowerCase(), 'password': password},
+      );
+      _startSession(d as Map<String, dynamic>);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
   /// Semua akun baru adalah Pembeli. Untuk menjadi penjual, pengguna harus
   /// mengajukan lewat formulir (lihat [submitSellerApplication]).
   /// Mengembalikan pesan error, atau null kalau berhasil (langsung masuk).
-  String? register({
+  Future<String?> register({
     required String name,
     required String email,
     required String password,
     String phone = '',
-  }) {
-    final key = email.trim().toLowerCase();
-    if (_users.containsKey(key)) return 'Email sudah terdaftar';
-
-    final account = UserAccount(
-      name: name.trim(),
-      email: key,
-      role: UserRole.pembeli,
-      phone: phone.trim(),
-    );
-    _users[key] = _Credential(password, account);
-    _current = account;
-    notifyListeners();
-    return null;
+  }) async {
+    try {
+      final d = await ApiClient.instance.send(
+        'POST',
+        '/auth/register',
+        body: {
+          'name': name.trim(),
+          'email': email.trim().toLowerCase(),
+          'password': password,
+          if (phone.trim().isNotEmpty) 'phone': phone.trim(),
+        },
+      );
+      _startSession(d as Map<String, dynamic>);
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
   void logout() {
-    // Keranjang hanya untuk pengguna yang login, jadi dikosongkan saat keluar.
+    // Keranjang dan pesanan hanya untuk pengguna yang login.
     CartController.instance.clear();
+    OrderController.instance.clear();
+    ApiClient.instance.clear();
     _current = null;
     notifyListeners();
   }
@@ -98,18 +111,30 @@ class AuthController extends ChangeNotifier {
   }) {
     final cur = _current;
     if (cur == null) return;
-    final updated = cur.copyWith(
+    _current = cur.copyWith(
       name: name.trim(),
       phone: phone.trim(),
       address: address.trim(),
     );
-    _current = updated;
-    final c = _users[cur.email];
-    if (c != null) c.account = updated;
     notifyListeners();
+    // Simpan ke server di latar belakang. Kalau gagal, perubahan tetap
+    // terlihat di aplikasi sampai pengguna keluar.
+    unawaited(
+      ApiClient.instance
+          .send(
+            'PATCH',
+            '/auth/me',
+            body: {
+              'name': name.trim(),
+              if (phone.trim().isNotEmpty) 'phone': phone.trim(),
+              'address': address.trim(),
+            },
+          )
+          .then<void>((_) {}, onError: (_) {}),
+    );
   }
 
-  /// Mengirim pengajuan menjadi penjual / mitra.
+  /// Mengirim pengajuan menjadi penjual / mitra (masih lokal).
   /// Mengembalikan pesan error, atau null kalau berhasil.
   String? submitSellerApplication(SellerApplication application) {
     final cur = _current;
@@ -126,28 +151,22 @@ class AuthController extends ChangeNotifier {
 
     // Lengkapi nomor HP di profil kalau masih kosong.
     if (cur.phone.isEmpty) {
-      final updated = cur.copyWith(phone: application.phone);
-      _current = updated;
-      final c = _users[cur.email];
-      if (c != null) c.account = updated;
+      _current = cur.copyWith(phone: application.phone);
     }
     notifyListeners();
     return null;
   }
 
   /// HANYA UNTUK DEMO: menggantikan admin yang memverifikasi pengajuan.
-  /// Di sistem nyata keputusan ini dibuat admin di server.
+  /// Masih lokal: belum mengubah peran di server.
   void demoDecideApplication(String email, {required bool approve}) {
     final a = _applications[email];
     if (a == null) return;
 
     if (approve) {
       _applications[email] = a.copyWith(status: ApplicationStatus.disetujui);
-      final c = _users[email];
-      if (c != null) {
-        final updated = c.account.copyWith(role: UserRole.penjual);
-        c.account = updated;
-        if (_current?.email == email) _current = updated;
+      if (_current?.email == email) {
+        _current = _current!.copyWith(role: UserRole.penjual);
       }
     } else {
       _applications[email] = a.copyWith(

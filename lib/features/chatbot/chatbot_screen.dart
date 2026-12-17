@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/chat_bubble.dart';
 import '../../navigation/app_navigation.dart';
+import '../account/auth_controller.dart';
 import '../marketplace/product_detail_screen.dart';
 import '../production/guide_detail_screen.dart';
 import '../production/guide_step_screen.dart';
@@ -93,6 +94,16 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     });
   }
 
+  /// Panduan produksi dan tab Produksi hanya untuk penjual; pembeli tidak melihat tombolnya.
+  bool _allowed(BotAction a) {
+    if (AuthController.instance.isSeller) return true;
+    return switch (a.kind) {
+      BotActionKind.guide || BotActionKind.guideStep => false,
+      BotActionKind.tab => a.tabIndex != 2,
+      BotActionKind.product => true,
+    };
+  }
+
   void _run(BotAction a) {
     final nav = Navigator.of(context);
     switch (a.kind) {
@@ -122,13 +133,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             m.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           ChatBubble(text: m.text, isUser: m.isUser),
-          if (m.actions.isNotEmpty) ...[
+          if (m.actions.any(_allowed)) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final a in m.actions)
+                for (final a in m.actions.where(_allowed))
                   _ActionButton(action: a, onTap: () => _run(a)),
               ],
             ),

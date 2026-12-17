@@ -1,3 +1,4 @@
+import '../../core/api/api_client.dart';
 import '../../models/order_record.dart';
 
 /// Hasil pembayaran, mengikuti status transaksi di Midtrans:
@@ -10,46 +11,49 @@ class PaymentSession {
     required this.orderId,
     required this.token,
     this.redirectUrl,
+    this.provider = 'midtrans',
   });
 
   final String orderId;
 
-  /// Snap token dari backend (di versi simulasi: kode palsu).
+  /// Snap token dari backend.
   final String token;
 
-  /// URL halaman pembayaran Snap (null di versi simulasi).
+  /// URL halaman pembayaran Midtrans Snap. Null kalau server memakai mode
+  /// simulasi (PAYMENT_PROVIDER=mock).
   final String? redirectUrl;
+
+  /// 'midtrans' atau 'mock'.
+  final String provider;
 }
 
-/// Kontrak layanan pembayaran. Aplikasi hanya bergantung pada kelas ini,
-/// jadi saat backend Midtrans siap, cukup ganti implementasinya.
+/// Kontrak layanan pembayaran. Aplikasi hanya bergantung pada kelas ini.
 ///
-/// Implementasi sungguhan (Midtrans Snap) membutuhkan backend, karena Server
-/// Key TIDAK boleh ada di dalam aplikasi. Alurnya:
-///  1. Aplikasi mengirim pesanan (id, item, total, [OrderRecord.method]) ke
-///     backend.
-///  2. Backend memanggil Snap API dengan Server Key dan mengembalikan token
-///     dan redirect_url (diisi ke [PaymentSession]).
-///  3. Aplikasi membuka halaman Snap (WebView atau browser).
-///  4. Status akhir (settlement, pending, deny, cancel, expire) dibaca dari
-///     backend, yang menerimanya lewat webhook Midtrans. Jangan percaya
-///     status dari aplikasi saja.
+/// Server Key Midtrans TIDAK ada di aplikasi: backend yang memanggil Snap API,
+/// menerima webhook, dan menentukan status akhir pesanan.
 abstract class PaymentService {
   Future<PaymentSession> createSession(OrderRecord order);
 }
 
-/// SIMULASI: tidak menghubungi Midtrans sama sekali.
-class MockPaymentService implements PaymentService {
+/// Membuat sesi pembayaran lewat backend (POST /orders/:id/payment).
+/// Aman dipanggil berulang: selama belum dibayar, server mengembalikan
+/// sesi yang sama.
+class RemotePaymentService implements PaymentService {
   @override
   Future<PaymentSession> createSession(OrderRecord order) async {
-    await Future.delayed(const Duration(milliseconds: 600));
-    return PaymentSession(orderId: order.id, token: 'SIMULASI-${order.id}');
+    final d = await ApiClient.instance.send('POST', '/orders/${order.id}/payment')
+        as Map<String, dynamic>;
+    return PaymentSession(
+      orderId: d['orderId'].toString(),
+      token: d['token'].toString(),
+      redirectUrl: d['redirectUrl']?.toString(),
+      provider: (d['provider'] ?? 'midtrans').toString(),
+    );
   }
 }
 
 class PaymentConfig {
   PaymentConfig._();
 
-  /// Ganti dengan layanan sungguhan (yang memanggil backend) di Tahap 10B.
-  static PaymentService service = MockPaymentService();
+  static PaymentService service = RemotePaymentService();
 }

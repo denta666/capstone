@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
+import 'auth_controller.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -25,20 +26,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Column(
               children: [
-                SwitchListTile(
-                  value: _productionReminder,
-                  onChanged: (v) => setState(() => _productionReminder = v),
-                  activeThumbColor: AppColors.primary,
-                  title: const Text(
-                    'Pengingat produksi',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                if (AuthController.instance.isSeller) ...[
+                  SwitchListTile(
+                    value: _productionReminder,
+                    onChanged: (v) => setState(() => _productionReminder = v),
+                    activeThumbColor: AppColors.primary,
+                    title: const Text(
+                      'Pengingat produksi',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Pengingat jadwal perawatan kompos',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
-                  subtitle: const Text(
-                    'Pengingat jadwal perawatan kompos',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-                const Divider(height: 1),
+                  const Divider(height: 1),
+                ],
                 SwitchListTile(
                   value: _promoNotif,
                   onChanged: (v) => setState(() => _promoNotif = v),

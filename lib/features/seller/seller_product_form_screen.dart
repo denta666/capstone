@@ -29,6 +29,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
   late final TextEditingController _description;
   late String _category;
   final _picker = ImagePicker();
+  bool _saving = false;
 
   /// Path foto produk (file lokal, atau blob URL di web). Null = belum ada foto.
   String? _imagePath;
@@ -83,7 +84,7 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       final previous = _imagePath;
       setState(() => _imagePath = picked.path);
 
-      final result = await KomposDetector.instance.check(picked.path);
+      final result = await KomposDetector.instance.check(picked);
       if (!mounted || result == null || result.isKompos) return;
       final keep = await showDialog<bool>(
         context: context,
@@ -204,14 +205,14 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
     );
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
     final old = widget.product;
     final email = AuthController.instance.current?.email ?? '';
     final user = AuthController.instance.current;
     final category = DummyData.categories.firstWhere((item) => item.name == _category);
     final product = Product(
-      id: old?.id ?? ProductRepository.instance.newId(),
+      id: old?.id ?? '',
       name: _name.text.trim(),
       category: _category,
       price: int.parse(_price.text),
@@ -227,10 +228,29 @@ class _SellerProductFormScreenState extends State<SellerProductFormScreen> {
       ownerEmail: old?.ownerEmail ?? email,
       isActive: old?.isActive ?? true,
     );
-    if (old == null) {
-      ProductRepository.instance.add(product);
-    } else {
-      ProductRepository.instance.update(product);
+
+    // Foto baru (bukan URL dari server) diunggah dulu ke server.
+    final imageChanged = _imagePath != old?.imagePath;
+    final path = _imagePath;
+    final localImage =
+        imageChanged && path != null && !path.startsWith('http') ? path : null;
+
+    setState(() => _saving = true);
+    final repo = ProductRepository.instance;
+    final err = old == null
+        ? await repo.create(product, localImage: localImage)
+        : await repo.edit(
+            product,
+            localImage: localImage,
+            clearImage: imageChanged && path == null,
+          );
+    if (!mounted) return;
+    if (err != null) {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err)));
+      return;
     }
     Navigator.of(context).pop();
   }

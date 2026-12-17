@@ -44,7 +44,9 @@ class _LoginScreenState extends State<LoginScreen> {
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
 
-    final err = AuthController.instance.login(_email.text, _password.text);
+    final err = await AuthController.instance.login(_email.text, _password.text);
+    if(!mounted) return;
+    
     if (err != null) {
       setState(() {
         _loading = false;

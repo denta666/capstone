@@ -35,15 +35,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     _OnboardPage(
       icon: Icons.spa_rounded,
-      title: 'Belajar Produksi dari Nol',
+      title: 'Jadi Penjual Kompos',
       description:
-          'Ikuti panduan bertahap untuk membuat kompos di rumah.',
+          'Punya kompos sendiri? Daftar jadi mitra, pelajari panduan produksi, lalu jual di marketplace.',
     ),
     _OnboardPage(
       icon: Icons.smart_toy_rounded,
       title: 'Ditemani EcoBot',
       description:
-          'Tanyakan kendala produksi, catat hasilnya, lalu jual ke marketplace.',
+          'Tanyakan apa saja seputar kompos, kapan saja.',
     ),
   ];
 

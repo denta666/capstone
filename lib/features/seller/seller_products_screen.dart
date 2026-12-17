@@ -25,6 +25,7 @@ class SellerProductsScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(showLowStock ? 'Stok Menipis' : 'Kelola Produk')),
           floatingActionButton: FloatingActionButton(
+            tooltip: 'Tambah produk',
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => const SellerProductFormScreen(),
             )),
@@ -53,6 +54,39 @@ class _ProductTile extends StatelessWidget {
 
   final Product product;
 
+  Future<void> _run(BuildContext context, Future<String?> action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final err = await action;
+    if (err != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err)));
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus produk?'),
+        content: Text('"${product.name}" akan dihapus dari tokomu.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await _run(context, ProductRepository.instance.delete(product.id));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AppCard(
         child: Row(
@@ -69,15 +103,16 @@ class _ProductTile extends StatelessWidget {
               ]),
             ),
             PopupMenuButton<String>(
+              tooltip: 'Menu produk',
               onSelected: (action) {
                 if (action == 'edit') {
                   Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => SellerProductFormScreen(product: product),
                   ));
                 } else if (action == 'toggle') {
-                  ProductRepository.instance.update(product.copyWith(isActive: !product.isActive));
+                  _run(context, ProductRepository.instance.setActive(product, !product.isActive));
                 } else if (action == 'delete') {
-                  ProductRepository.instance.remove(product.id);
+                  _confirmDelete(context);
                 }
               },
               itemBuilder: (_) => [

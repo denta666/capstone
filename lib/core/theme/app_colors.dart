@@ -20,4 +20,6 @@ class AppColors {
 
   static const shadow = Color(0x14167D45);
   static const primaryFaint = Color(0x59167D45);
+
+  static const ink = textPrimary;
 }

@@ -46,12 +46,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
     await Future.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
 
-    final err = AuthController.instance.register(
+    final err = await AuthController.instance.register(
       name: _name.text,
       email: _email.text,
       password: _password.text,
       phone: _phone.text,
     );
+    
+    if(!mounted) return;
+
     if (err != null) {
       setState(() {
         _loading = false;

@@ -109,7 +109,7 @@ class AccountScreen extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Katalog dan panduan produksi bisa dibuka tanpa akun. Akun dibutuhkan untuk keranjang, checkout, dan EcoBot.',
+              'Katalog produk bisa dibuka tanpa akun. Akun dibutuhkan untuk keranjang, checkout, dan EcoBot.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -241,12 +241,14 @@ class AccountScreen extends StatelessWidget {
               title: 'Riwayat transaksi',
               onTap: () => _push(context, const OrderHistoryScreen()),
             ),
-            const Divider(height: 1),
-            _MenuTile(
-              icon: Icons.history_rounded,
-              title: 'Riwayat produksi',
-              onTap: () => _push(context, const ProductionHistoryScreen()),
-            ),
+            if (user.role == UserRole.penjual) ...[
+              const Divider(height: 1),
+              _MenuTile(
+                icon: Icons.history_rounded,
+                title: 'Riwayat produksi',
+                onTap: () => _push(context, const ProductionHistoryScreen()),
+              ),
+            ],
             if (user.role == UserRole.pembeli) ...[
               const Divider(height: 1),
               _MenuTile(

@@ -10,6 +10,7 @@ import '../account/auth_controller.dart';
 import '../account/order_controller.dart';
 import '../payment/payment_flow.dart';
 import 'cart_controller.dart';
+import '../../core/api/api_client.dart';
 
 class _Courier {
   const _Courier(this.name, this.eta, this.fee, {this.pickup = false});
@@ -98,58 +99,46 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     setState(() => _loading = true);
 
+    // Ambil dulu sebelum ada proses async, supaya tetap aman dipakai.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    void say(String text) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
+    }
+
     final courier = _courier;
-    final order = OrderRecord(
-      id: OrderController.instance.newId(),
-      ownerEmail: user.email,
-      date: DateTime.now(),
-      shipping: courier.fee,
-      // Metode online menunggu pembayaran; COD langsung diproses.
-      status: _method.isOnline
-          ? OrderStatus.menungguPembayaran
-          : OrderStatus.diproses,
-      address: ShippingAddress(
+    final OrderRecord order;
+    try {
+      // Server menghitung harga dan ongkir sendiri dari database.
+      order = await OrderController.instance.place(
+        items: [
+          for (final l in cart.lines) (productId: l.product.id, qty: l.qty),
+        ],
+        courier: courier.name,
+        method: _method,
         recipient: _name.text.trim(),
         phone: _phone.text.trim(),
         address: courier.pickup ? '' : _address.text.trim(),
         city: courier.pickup ? '' : _city.text.trim(),
-      ),
-      courier: courier.name,
-      method: _method,
-      note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-      lines: [
-        for (final l in cart.lines)
-          OrderLine(
-            productId: l.product.id,
-            name: l.product.name,
-            unit: l.product.unit,
-            qty: l.qty,
-            price: l.product.price,
-          ),
-      ],
-    );
+        note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+      );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _loading = false);
+      say(e.message);
+      return;
+    }
 
-    OrderController.instance.add(order);
     cart.clear();
-
-    // Ambil dulu sebelum layar ini ditutup, supaya tetap aman dipakai.
-    final navigator = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     navigator.pop(); // tutup checkout
     navigator.pop(); // tutup keranjang
 
     if (order.method!.isOnline) {
       await payOrder(navigator: navigator, messenger: messenger, order: order);
     } else {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pesanan COD dibuat. Lihat di Akun > Riwayat transaksi',
-            ),
-          ),
-        );
+      say('Pesanan COD dibuat. Lihat di Akun > Riwayat transaksi');
     }
   }
 

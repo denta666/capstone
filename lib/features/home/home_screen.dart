@@ -34,6 +34,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   const Expanded(child: _Greeting()),
                   _RoundIconButton(
+                    tooltip: 'Notifikasi',
                     icon: Icons.notifications_none_rounded,
                     onTap: () => _info(context, 'Belum ada notifikasi baru'),
                   ),
@@ -216,53 +217,31 @@ class HomeScreen extends StatelessWidget {
               },
             ),
 
-            // ---------- Pintasan Mulai Produksi ----------
-            const _SectionHeader(title: 'Mulai produksi sendiri'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _ShortcutCard(
-                icon: Icons.spa_rounded,
-                title: 'Mulai Produksi',
-                subtitle:
-                    'Belajar membuat kompos di rumah dari nol',
-                onTap: () => mainTabIndex.value = 2,
-              ),
-            ),
-
-            // ---------- Rekomendasi pengolahan ----------
-            const _SectionHeader(title: 'Rekomendasi pengolahan sampah'),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: AppCard(
-                child: Column(
+            // ---------- Khusus penjual: produksi & rekomendasi pengolahan ----------
+            ListenableBuilder(
+              listenable: AuthController.instance,
+              builder: (context, _) {
+                if (!AuthController.instance.isSeller) {
+                  return const SizedBox.shrink();
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _RecommendationRow(
-                      icon: Icons.grass_rounded,
-                      material: 'Sisa sayur dan daun kering',
-                      result: 'Umumnya cocok untuk kompos',
+                    const _SectionHeader(title: 'Mulai produksi sendiri'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _ShortcutCard(
+                        icon: Icons.spa_rounded,
+                        title: 'Mulai Produksi',
+                        subtitle: 'Belajar membuat kompos di rumah dari nol',
+                        onTap: () => mainTabIndex.value = 2,
+                      ),
                     ),
-                    Divider(height: 24),
-                    _RecommendationRow(
-                      icon: Icons.restaurant_rounded,
-                      material: 'Sisa nasi dan lauk matang',
-                      result: 'Umumnya dipisah, tidak cocok untuk kompos rumahan',
-                    ),
-                    Divider(height: 24),
-                    _RecommendationRow(
-                      icon: Icons.water_drop_rounded,
-                      material: 'Kulit buah',
-                      result: 'Umumnya cocok untuk pupuk cair atau eco-enzyme',
-                    ),
+                    const _SectionHeader(title: 'Rekomendasi pengolahan sampah'),
+                    const _ProcessingRecommendations(),
                   ],
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 8, 24, 0),
-              child: Text(
-                'Rekomendasi bersifat umum. Metode dan parameter produksi bisa berbeda, ikuti panduan di menu Produksi.',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-              ),
+                );
+              },
             ),
 
             // ---------- Pintasan EcoBot ----------
@@ -380,14 +359,18 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({required this.icon, required this.onTap});
+  const _RoundIconButton(
+      {required this.icon, required this.onTap, required this.tooltip});
 
+  final String tooltip;
   final IconData icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return Tooltip(
+      message: tooltip,
+      child: Material(
       color: Colors.white,
       shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
       child: InkWell(
@@ -398,6 +381,7 @@ class _RoundIconButton extends StatelessWidget {
           width: 44,
           child: Icon(icon, size: 22, color: AppColors.textPrimary),
         ),
+      ),
       ),
     );
   }
@@ -500,6 +484,53 @@ class _RecommendationRow extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rekomendasi pengolahan sampah (ditampilkan hanya untuk penjual).
+class _ProcessingRecommendations extends StatelessWidget {
+  const _ProcessingRecommendations();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: AppCard(
+            child: Column(
+              children: [
+                _RecommendationRow(
+                  icon: Icons.grass_rounded,
+                  material: 'Sisa sayur dan daun kering',
+                  result: 'Umumnya cocok untuk kompos',
+                ),
+                Divider(height: 24),
+                _RecommendationRow(
+                  icon: Icons.restaurant_rounded,
+                  material: 'Sisa nasi dan lauk matang',
+                  result: 'Umumnya dipisah, tidak cocok untuk kompos rumahan',
+                ),
+                Divider(height: 24),
+                _RecommendationRow(
+                  icon: Icons.water_drop_rounded,
+                  material: 'Kulit buah',
+                  result: 'Umumnya cocok untuk pupuk cair atau eco-enzyme',
+                ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: Text(
+            'Rekomendasi bersifat umum. Metode dan parameter produksi bisa berbeda, ikuti panduan di menu Produksi.',
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
         ),
       ],
