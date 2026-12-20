@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import '../../core/api/api_client.dart';
 import '../../data/product_repository.dart';
 import '../../models/order_record.dart';
-import '../../models/seller_order.dart';
-import '../seller/seller_order_controller.dart';
 import 'auth_controller.dart';
 
 /// Riwayat pesanan dari backend (GET /orders). Status pesanan SELALU
@@ -135,66 +133,20 @@ class OrderController extends ChangeNotifier {
     return order;
   }
 
-  /// Menyimpan data dari server dan menjalankan efek samping lokal saat
-  /// status berubah (katalog dan dashboard penjual masih lokal).
+  /// Menyimpan data dari server. Stok dan status pesanan dihitung server,
+  /// jadi katalog cukup dimuat ulang kalau ada pesanan baru atau berubah.
   void _apply(OrderRecord next, {bool isNew = false}) {
     final i = _orders.indexWhere((o) => o.id == next.id);
     if (i < 0) {
       _orders.add(next);
-      if (isNew) {
-        for (final line in next.lines) {
-          ProductRepository.instance.adjustStock(line.productId, -line.qty);
-        }
-        if (next.status == OrderStatus.diproses) {
-          SellerOrderController.instance.createFromBuyerOrder(next);
-        }
-      }
+      if (isNew) unawaited(ProductRepository.instance.load());
       return;
     }
     final old = _orders[i];
-    if (old.status == next.status) return;
     _orders[i] = next;
-
-    if (old.status == OrderStatus.menungguPembayaran &&
+    if (old.status != next.status &&
         next.status == OrderStatus.dibatalkan) {
-      for (final line in old.lines) {
-        ProductRepository.instance.adjustStock(line.productId, line.qty);
-      }
+      unawaited(ProductRepository.instance.load());
     }
-    if (old.status == OrderStatus.menungguPembayaran &&
-        next.status == OrderStatus.diproses) {
-      SellerOrderController.instance.createFromBuyerOrder(next);
-    }
-  }
-
-  /// Dipanggil saat penjual (lokal) mengubah status pesanannya. Status
-  /// pesanan pembeli mengikuti gabungan status pesanan dari semua penjualnya.
-  void syncFromSeller(String buyerOrderId) {
-    final i = _orders.indexWhere((o) => o.id == buyerOrderId);
-    if (i < 0) return;
-    final sellerOrders =
-        SellerOrderController.instance.forBuyerOrder(buyerOrderId);
-    if (sellerOrders.isEmpty) return;
-
-    final active = sellerOrders
-        .where((o) => o.status != SellerOrderStatus.dibatalkan)
-        .toList();
-
-    final OrderStatus next;
-    if (active.isEmpty) {
-      next = OrderStatus.dibatalkan;
-    } else if (active.every((o) => o.status == SellerOrderStatus.selesai)) {
-      next = OrderStatus.selesai;
-    } else if (active.every((o) =>
-        o.status == SellerOrderStatus.dikirim ||
-        o.status == SellerOrderStatus.selesai)) {
-      next = OrderStatus.dikirim;
-    } else {
-      next = OrderStatus.diproses;
-    }
-
-    if (_orders[i].status == next) return;
-    _orders[i] = _orders[i].copyWith(status: next);
-    notifyListeners();
   }
 }

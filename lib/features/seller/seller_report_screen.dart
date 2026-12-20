@@ -279,8 +279,7 @@ class _SellerReportScreenState extends State<SellerReportScreen> {
               const SizedBox(height: 14),
               Text(
                 'Pendapatan = subtotal produk dari pesanan berstatus Selesai (tanpa ongkir). '
-                '${cancelled > 0 ? '$cancelled pesanan dibatalkan pada periode ini tidak dihitung. ' : ''}'
-                'Semua data adalah contoh untuk demo.',
+                '${cancelled > 0 ? '$cancelled pesanan dibatalkan pada periode ini tidak dihitung.' : ''}',
                 style: const TextStyle(
                   fontSize: 11,
                   height: 1.4,

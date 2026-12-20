@@ -114,7 +114,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Email dan peran tidak bisa diubah di versi demo ini. Data profil hanya tersimpan sementara di aplikasi.',
+              'Email dan peran tidak bisa diubah.',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
           ],

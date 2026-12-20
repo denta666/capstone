@@ -27,6 +27,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   void initState() {
     super.initState();
     _filter = widget.initial;
+    SellerOrderController.instance.load();
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
@@ -118,13 +119,6 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                    const Text(
-                      'Semua pesanan di halaman ini adalah data contoh untuk demo.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
                   ],
                 ),
         );

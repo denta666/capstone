@@ -19,6 +19,12 @@ class ProductionHistoryScreen extends StatefulWidget {
 class _ProductionHistoryScreenState extends State<ProductionHistoryScreen> {
   ProductionStatus? _filter; // null = semua
 
+  @override
+  void initState() {
+    super.initState();
+    ProductionLogController.instance.load();
+  }
+
   void _openForm([ProductionRecord? r]) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ProductionFormScreen(initial: r)),
@@ -46,7 +52,11 @@ class _ProductionHistoryScreenState extends State<ProductionHistoryScreen> {
         ],
       ),
     );
-    if (ok == true) ProductionLogController.instance.remove(r.id);
+    if (ok != true) return;
+    final error = await ProductionLogController.instance.remove(r.id);
+    if (error != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    }
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
@@ -178,7 +188,7 @@ class _ProductionHistoryScreenState extends State<ProductionHistoryScreen> {
 
               const SizedBox(height: 4),
               const Text(
-                'Efisiensi = berat hasil ÷ bahan masuk. Biaya per kg = biaya ÷ berat hasil. Keduanya hanya hitungan dari data yang kamu catat, bukan standar teknis. Tiga catatan awal adalah contoh demo.',
+                'Efisiensi = berat hasil ÷ bahan masuk. Biaya per kg = biaya ÷ berat hasil. Keduanya hanya hitungan dari data yang kamu catat, bukan standar teknis.',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.4,

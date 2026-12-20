@@ -297,14 +297,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Data produk, harga, dan stok pada halaman ini adalah contoh untuk demo tampilan. Menambah ke keranjang dan checkout memerlukan akun.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
               ],
             ),
           ),

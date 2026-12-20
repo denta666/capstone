@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/api/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/input_style.dart';
 import '../../core/utils/format.dart';
@@ -10,7 +11,6 @@ import '../account/auth_controller.dart';
 import '../account/order_controller.dart';
 import '../payment/payment_flow.dart';
 import 'cart_controller.dart';
-import '../../core/api/api_client.dart';
 
 class _Courier {
   const _Courier(this.name, this.eta, this.fee, {this.pickup = false});
@@ -23,7 +23,7 @@ class _Courier {
   final bool pickup;
 }
 
-/// Tarif CONTOH untuk demo, bukan tarif kurir sungguhan.
+/// Tarif tetap per layanan; angka yang sama dihitung ulang oleh server.
 const _couriers = [
   _Courier('Reguler', 'Estimasi 2-4 hari', 10000),
   _Courier('Ekonomi', 'Estimasi 4-7 hari', 7000),
@@ -198,7 +198,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 8),
             ],
             const Text(
-              'Tarif kurir di atas hanya contoh untuk demo.',
+              'Ongkir tetap per layanan dan dihitung otomatis oleh sistem.',
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
 

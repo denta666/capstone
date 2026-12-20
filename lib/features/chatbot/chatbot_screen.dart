@@ -174,7 +174,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
                 Text(
-                  'Asisten produksi (demo)',
+                  'Asisten produksi',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -201,7 +201,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             color: AppColors.primarySoft,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: const Text(
-              'Demo: jawaban EcoBot berasal dari aturan sederhana dan belum terhubung ke AI sungguhan. Isinya bersifat umum, bukan pengganti panduan metode atau saran ahli.',
+              'Jawaban EcoBot berasal dari aturan sederhana dan bersifat umum, bukan pengganti panduan metode atau saran ahli.',
               style: TextStyle(
                 fontSize: 11,
                 height: 1.35,

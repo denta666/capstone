@@ -1,37 +1,34 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/api/api_client.dart';
 import '../../models/seller_application.dart';
 import '../../models/user_account.dart';
 import '../cart/cart_controller.dart';
 import 'order_controller.dart';
 
-/// Autentikasi lewat backend (POST /auth/login, /auth/register).
+/// Autentikasi dan pengajuan penjual lewat backend.
 /// Kata sandi tidak disimpan di aplikasi.
-///
-/// Pengajuan penjual masih lokal (belum tersambung ke server).
 class AuthController extends ChangeNotifier {
   AuthController._();
 
   static final AuthController instance = AuthController._();
 
-  // Akun contoh yang dibuat backend saat SEED_DEMO_DATA=true.
-  static const demoBuyerEmail = 'demo@ecohome.id';
-  static const demoBuyerPassword = 'demo1234';
-  static const demoSellerEmail = 'mitra@ecohome.id';
-  static const demoSellerPassword = 'mitra1234';
-
-  final Map<String, SellerApplication> _applications = {};
   UserAccount? _current;
+  SellerApplication? _application;
 
   UserAccount? get current => _current;
   bool get isLoggedIn => _current != null;
   bool get isSeller => _current?.role == UserRole.penjual;
 
-  SellerApplication? applicationOf(String email) => _applications[email];
+  /// Pengajuan penjual milik akun yang sedang masuk (null kalau belum ada).
+  SellerApplication? applicationOf(String email) =>
+      _current?.email == email ? _application : null;
 
-  static UserAccount _fromJson(Map<String, dynamic> u) {
+  // ======================= Konversi =======================
+
+  static UserAccount _userFromJson(Map<String, dynamic> u) {
     // Role "admin" hanya dipakai di panel web, jadi di aplikasi dianggap pembeli.
     final role = u['role'] == 'penjual' ? UserRole.penjual : UserRole.pembeli;
     return UserAccount(
@@ -43,14 +40,63 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  static SellerApplication _applicationFromJson(Map<String, dynamic> j) {
+    // Jenis penjual disimpan di awal deskripsi: "<jenis>. <deskripsi>".
+    var type = SellerType.rumahan;
+    var desc = (j['description'] ?? '').toString();
+    for (final t in SellerType.values) {
+      if (desc.startsWith('${t.label}. ')) {
+        type = t;
+        desc = desc.substring(t.label.length + 2);
+        break;
+      }
+    }
+    return SellerApplication(
+      email: (j['email'] ?? '').toString(),
+      storeName: (j['storeName'] ?? '').toString(),
+      productTypes: [for (final t in (j['productTypes'] as List)) t.toString()],
+      source: (j['source'] ?? '').toString(),
+      city: (j['city'] ?? '').toString(),
+      address: (j['address'] ?? '').toString(),
+      phone: (j['phone'] ?? '').toString(),
+      description: desc,
+      submittedAt: DateTime.parse(j['submittedAt'].toString()).toLocal(),
+      status: ApplicationStatus.values.byName(j['status'].toString()),
+      rejectionNote: j['rejectionNote']?.toString(),
+      sellerType: type,
+    );
+  }
+
+  // ======================= Sesi =======================
+
   void _startSession(Map<String, dynamic> d) {
     ApiClient.instance.setTokens(
       d['accessToken'] as String,
       d['refreshToken'] as String,
     );
-    _current = _fromJson(d['user'] as Map<String, dynamic>);
+    _current = _userFromJson(d['user'] as Map<String, dynamic>);
+    _application = null;
     notifyListeners();
     unawaited(OrderController.instance.load());
+    unawaited(_loadApplication());
+  }
+
+  /// Dipanggil sekali saat aplikasi dibuka: masuk otomatis kalau pengguna
+  /// sebelumnya sudah login dan belum keluar.
+  Future<void> restoreSession() async {
+    if (_current != null) return;
+    if (!await ApiClient.instance.restore()) return;
+    try {
+      final me = await ApiClient.instance.send('GET', '/auth/me');
+      _current = _userFromJson(me as Map<String, dynamic>);
+      _application = null;
+      notifyListeners();
+      unawaited(OrderController.instance.load());
+      unawaited(_loadApplication());
+    } on ApiException catch (e) {
+      // Akun dihapus atau token tidak berlaku lagi: bersihkan sesi tersimpan.
+      if (e.status == 401 || e.status == 403) ApiClient.instance.clear();
+    }
   }
 
   /// Mengembalikan pesan error, atau null kalau berhasil.
@@ -95,12 +141,29 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Menghapus akun di server (DELETE /account) setelah memastikan kata sandi.
+  /// Mengembalikan pesan error, atau null kalau berhasil (otomatis keluar).
+  Future<String?> deleteAccount(String password) async {
+    try {
+      await ApiClient.instance.send(
+        'DELETE',
+        '/account',
+        body: {'password': password},
+      );
+      logout();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
   void logout() {
     // Keranjang dan pesanan hanya untuk pengguna yang login.
     CartController.instance.clear();
     OrderController.instance.clear();
     ApiClient.instance.clear();
     _current = null;
+    _application = null;
     notifyListeners();
   }
 
@@ -117,8 +180,7 @@ class AuthController extends ChangeNotifier {
       address: address.trim(),
     );
     notifyListeners();
-    // Simpan ke server di latar belakang. Kalau gagal, perubahan tetap
-    // terlihat di aplikasi sampai pengguna keluar.
+    // Simpan ke server di latar belakang.
     unawaited(
       ApiClient.instance
           .send(
@@ -134,47 +196,81 @@ class AuthController extends ChangeNotifier {
     );
   }
 
-  /// Mengirim pengajuan menjadi penjual / mitra (masih lokal).
+  // ======================= Pengajuan penjual =======================
+
+  Future<void> _loadApplication() async {
+    if (_current == null) return;
+    try {
+      final d = await ApiClient.instance.send('GET', '/seller-applications/me');
+      _application =
+          d is Map<String, dynamic> ? _applicationFromJson(d) : null;
+      notifyListeners();
+    } on ApiException {
+      // Biarkan status terakhir.
+    }
+  }
+
+  /// Memeriksa status pengajuan dan peran akun ke server. Dipanggil saat
+  /// layar pengajuan dibuka, atau saat pengguna menekan "Periksa status".
+  Future<void> refreshStatus() async {
+    if (_current == null) return;
+    try {
+      final me = await ApiClient.instance.send('GET', '/auth/me');
+      if (me is Map<String, dynamic>) {
+        final u = me['user'] is Map<String, dynamic>
+            ? me['user'] as Map<String, dynamic>
+            : me;
+        _current = _userFromJson(u);
+        notifyListeners();
+      }
+    } on ApiException {
+      // Lanjutkan memeriksa pengajuan.
+    }
+    await _loadApplication();
+  }
+
+  /// Mengirim pengajuan menjadi penjual / mitra ke server. Foto yang dipilih
+  /// diunggah dulu dan tautannya ditaruh di akhir deskripsi untuk admin.
   /// Mengembalikan pesan error, atau null kalau berhasil.
-  String? submitSellerApplication(SellerApplication application) {
+  Future<String?> submitSellerApplication(SellerApplication a) async {
     final cur = _current;
     if (cur == null) return 'Masuk dulu untuk mengajukan';
     if (cur.role == UserRole.penjual) {
       return 'Akunmu sudah terdaftar sebagai penjual';
     }
-    final existing = _applications[cur.email];
-    if (existing != null && existing.status == ApplicationStatus.menunggu) {
-      return 'Pengajuanmu masih menunggu verifikasi';
-    }
-
-    _applications[cur.email] = application;
-
-    // Lengkapi nomor HP di profil kalau masih kosong.
-    if (cur.phone.isEmpty) {
-      _current = cur.copyWith(phone: application.phone);
-    }
-    notifyListeners();
-    return null;
-  }
-
-  /// HANYA UNTUK DEMO: menggantikan admin yang memverifikasi pengajuan.
-  /// Masih lokal: belum mengubah peran di server.
-  void demoDecideApplication(String email, {required bool approve}) {
-    final a = _applications[email];
-    if (a == null) return;
-
-    if (approve) {
-      _applications[email] = a.copyWith(status: ApplicationStatus.disetujui);
-      if (_current?.email == email) {
-        _current = _current!.copyWith(role: UserRole.penjual);
+    try {
+      final urls = <String>[];
+      for (final path in a.photoPaths) {
+        final file = XFile(path);
+        final name = file.name.isEmpty ? 'foto.jpg' : file.name;
+        final url = await ApiClient.instance
+            .uploadImage(await file.readAsBytes(), name);
+        urls.add('${ApiConfig.host}$url');
       }
-    } else {
-      _applications[email] = a.copyWith(
-        status: ApplicationStatus.ditolak,
-        rejectionNote:
-            'Contoh alasan (simulasi): informasi usaha belum memenuhi syarat. Lengkapi lalu ajukan kembali.',
+      final tail = urls.isEmpty ? '' : '\nFoto: ${urls.join(' ')}';
+      var head = '${a.sellerType.label}. ${a.description}';
+      final room = 1000 - tail.length;
+      if (head.length > room) head = head.substring(0, room);
+
+      final d = await ApiClient.instance.send(
+        'POST',
+        '/seller-applications',
+        body: {
+          'storeName': a.storeName,
+          'productTypes': a.productTypes,
+          'source': a.source,
+          'city': a.city,
+          'address': a.address,
+          'phone': a.phone,
+          'description': '$head$tail',
+        },
       );
+      _application = _applicationFromJson(d as Map<String, dynamic>);
+      if (cur.phone.isEmpty) _current = cur.copyWith(phone: a.phone);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
     }
-    notifyListeners();
   }
 }

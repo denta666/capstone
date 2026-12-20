@@ -222,42 +222,6 @@ class ProductionScreen extends StatelessWidget {
                 },
               ),
 
-              // ---------- Jadwal kegiatan ----------
-              const _Section('Jadwal kegiatan'),
-              const AppCard(
-                child: Column(
-                  children: [
-                    _ScheduleRow(
-                      icon: Icons.water_drop_outlined,
-                      title: 'Cek kelembapan dan aroma media',
-                      when: 'Hari ini',
-                    ),
-                    Divider(height: 20),
-                    _ScheduleRow(
-                      icon: Icons.autorenew_rounded,
-                      title: 'Aduk dan balik tumpukan kompos',
-                      when: 'Besok',
-                    ),
-                    Divider(height: 20),
-                    _ScheduleRow(
-                      icon: Icons.edit_note_rounded,
-                      title: 'Catat perkembangan produksi',
-                      when: 'Akhir pekan',
-                    ),
-                  ],
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Contoh jadwal untuk demo. Pengingat sungguhan dibuat saat fitur ini disambungkan.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-
               // ---------- Direkomendasikan ----------
               const _Section('Panduan yang direkomendasikan'),
               AppCard(
@@ -394,38 +358,6 @@ class _GuideCard extends StatelessWidget {
           PrimaryButton(label: label, onPressed: onOpen),
         ],
       ),
-    );
-  }
-}
-
-class _ScheduleRow extends StatelessWidget {
-  const _ScheduleRow({
-    required this.icon,
-    required this.title,
-    required this.when,
-  });
-
-  final IconData icon;
-  final String title;
-  final String when;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.brownAccent),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-        ),
-        Text(
-          when,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
-      ],
     );
   }
 }

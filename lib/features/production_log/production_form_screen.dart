@@ -22,7 +22,7 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
   late ProductionType _type;
   late ProductionStatus _status;
   DateTime? _date;
-  bool _hasPhoto = false;
+  bool _saving = false;
 
   final _dateC = TextEditingController();
   final _materialC = TextEditingController();
@@ -47,7 +47,6 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
       _costC.text = '${r.cost}';
       _yieldC.text = r.yieldKg == null ? '' : _plain(r.yieldKg!);
       _notesC.text = r.notes;
-      _hasPhoto = r.hasPhoto;
     }
   }
 
@@ -86,24 +85,33 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
     }
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _submit() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     final record = ProductionRecord(
-      id: widget.initial?.id ?? ProductionLogController.instance.newId(),
+      id: widget.initial?.id ?? '',
       type: _type,
       startDate: _date!,
       material: _materialC.text.trim(),
       inputKg: _num(_inputC.text)!,
       cost: int.parse(_costC.text.trim()),
       notes: _notesC.text.trim(),
-      hasPhoto: _hasPhoto,
+      hasPhoto: false,
       yieldKg: _num(_yieldC.text),
       status: _status,
     );
 
-    ProductionLogController.instance.save(record);
+    setState(() => _saving = true);
+    final error = await ProductionLogController.instance
+        .save(record, isNew: !_isEdit);
+    if (!mounted) return;
+    setState(() => _saving = false);
+
     final messenger = ScaffoldMessenger.of(context);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     Navigator.of(context).pop();
     messenger.showSnackBar(
       SnackBar(
@@ -291,54 +299,6 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
               ),
             ),
             const SizedBox(height: 14),
-
-            // Foto: simulasi (pemilih foto sungguhan perlu package image_picker)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        _hasPhoto
-                            ? Icons.photo_rounded
-                            : Icons.add_a_photo_outlined,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _hasPhoto
-                              ? 'Foto dokumentasi dilampirkan (simulasi)'
-                              : 'Foto dokumentasi (opsional)',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() => _hasPhoto = !_hasPhoto),
-                        child: Text(_hasPhoto ? 'Hapus' : 'Lampirkan'),
-                      ),
-                    ],
-                  ),
-                  const Text(
-                    'Pada tahap UI ini tombol hanya penanda. Pemilih foto sungguhan ditambahkan saat integrasi.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -351,7 +311,9 @@ class _ProductionFormScreenState extends State<ProductionFormScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: PrimaryButton(
-              label: _isEdit ? 'Simpan Perubahan' : 'Simpan Catatan',
+              label: _saving
+                  ? 'Menyimpan...'
+                  : (_isEdit ? 'Simpan Perubahan' : 'Simpan Catatan'),
               icon: Icons.check_rounded,
               onPressed: _submit,
             ),

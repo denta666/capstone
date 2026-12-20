@@ -47,14 +47,6 @@ class OrderHistoryScreen extends StatelessWidget {
                       _OrderCard(order: o),
                       const SizedBox(height: 12),
                     ],
-                    const Text(
-                      'Semua pesanan di sini simulasi untuk demo. Tidak ada pembayaran atau pengiriman sungguhan. Pesanan berkode CONTOH hanyalah data contoh.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.4,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
                   ],
                 ),
         );

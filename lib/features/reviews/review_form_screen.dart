@@ -24,6 +24,7 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
   final _comment = TextEditingController();
   int _stars = 0;
   bool _tried = false;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -31,13 +32,15 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_saving) return;
     setState(() => _tried = true);
     final text = _comment.text.trim();
     if (_stars == 0 || text.length > 300) return;
 
     final user = AuthController.instance.current;
-    final err = ReviewController.instance.add(
+    setState(() => _saving = true);
+    final err = await ReviewController.instance.add(
       ProductReview(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
         productId: widget.line.productId,
@@ -49,8 +52,10 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
         date: DateTime.now(),
       ),
     );
+    if (!mounted) return;
+    setState(() => _saving = false);
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    if (err == null) Navigator.of(context).pop();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(

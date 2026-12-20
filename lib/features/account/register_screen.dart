@@ -43,8 +43,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _loading = true;
       _error = null;
     });
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
 
     final err = await AuthController.instance.register(
       name: _name.text,
@@ -52,9 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       password: _password.text,
       phone: _phone.text,
     );
-    
-    if(!mounted) return;
-
+    if (!mounted) return;
     if (err != null) {
       setState(() {
         _loading = false;
@@ -66,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop(true);
     messenger.showSnackBar(
-      const SnackBar(content: Text('Akun berhasil dibuat (simulasi)')),
+      const SnackBar(content: Text('Akun berhasil dibuat')),
     );
   }
 
@@ -200,12 +196,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 label: 'Buat Akun',
                 loading: _loading,
                 onPressed: _submit,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Pendaftaran ini simulasi lokal. Tidak ada data yang dikirim atau disimpan permanen.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
               ),
             ],
           ),

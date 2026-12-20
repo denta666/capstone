@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/api/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import 'auth_controller.dart';
@@ -11,9 +13,69 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // Pengaturan lokal untuk demo (belum disimpan permanen).
-  bool _productionReminder = true;
-  bool _promoNotif = false;
+  Future<void> _openPrivacy() async {
+    final ok = await launchUrl(
+      Uri.parse('${ApiConfig.host}/privasi.html'),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak bisa membuka halaman')),
+      );
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final password = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus akun?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Data akunmu (profil, produk, catatan produksi, dan pengajuan penjual) akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: password,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Masukkan kata sandi untuk konfirmasi',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            child: const Text('Hapus akun'),
+          ),
+        ],
+      ),
+    );
+    final typed = password.text;
+    password.dispose();
+    if (ok != true || !mounted) return;
+
+    final error = await AuthController.instance.deleteAccount(typed);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    messenger.showSnackBar(const SnackBar(content: Text('Akunmu sudah dihapus')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,39 +85,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
-                if (AuthController.instance.isSeller) ...[
-                  SwitchListTile(
-                    value: _productionReminder,
-                    onChanged: (v) => setState(() => _productionReminder = v),
-                    activeThumbColor: AppColors.primary,
-                    title: const Text(
-                      'Pengingat produksi',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text(
-                      'Pengingat jadwal perawatan kompos',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                ],
-                SwitchListTile(
-                  value: _promoNotif,
-                  onChanged: (v) => setState(() => _promoNotif = v),
-                  activeThumbColor: AppColors.primary,
-                  title: const Text(
-                    'Info promo marketplace',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Kabar produk dan penawaran baru',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                ),
-                const Divider(height: 1),
                 const ListTile(
                   leading: Icon(Icons.language_rounded),
                   title: Text(
@@ -67,43 +99,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: const Text(
+                    'Kebijakan privasi',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: _openPrivacy,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text(
+                    'Tentang EcoHome',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => showAboutDialog(
+                    context: context,
+                    applicationName: 'EcoHome',
+                    applicationVersion: 'Versi 1.0.0',
+                    applicationIcon: const Icon(
+                      Icons.eco_rounded,
+                      size: 36,
+                      color: AppColors.primary,
+                    ),
+                    children: const [
+                      SizedBox(height: 8),
+                      Text(
+                        'Sampah Organik, Solusi Bernilai.',
+                        style: TextStyle(fontSize: 13, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: ListTile(
-              leading: const Icon(Icons.info_outline_rounded),
-              title: const Text(
-                'Tentang EcoHome',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'EcoHome',
-                applicationVersion: 'Versi demo tampilan',
-                applicationIcon: const Icon(
-                  Icons.eco_rounded,
-                  size: 36,
-                  color: AppColors.primary,
+          if (AuthController.instance.isLoggedIn) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
                 ),
-                children: const [
-                  SizedBox(height: 8),
-                  Text(
-                    'Sampah Organik, Solusi Bernilai.\n\nVersi ini hanya menampilkan antarmuka dengan data contoh. Login, pesanan, dan EcoBot masih simulasi lokal.',
-                    style: TextStyle(fontSize: 13, height: 1.4),
+                title: const Text(
+                  'Hapus akun',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.danger,
                   ),
-                ],
+                ),
+                subtitle: const Text(
+                  'Hapus akun dan datamu secara permanen',
+                  style: TextStyle(fontSize: 12),
+                ),
+                onTap: _deleteAccount,
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Pengaturan di halaman ini belum tersimpan permanen dan akan kembali ke bawaan saat aplikasi ditutup.',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-          ),
+          ],
         ],
       ),
     );

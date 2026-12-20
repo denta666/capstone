@@ -19,11 +19,9 @@ class PaymentSession {
   /// Snap token dari backend.
   final String token;
 
-  /// URL halaman pembayaran Midtrans Snap. Null kalau server memakai mode
-  /// simulasi (PAYMENT_PROVIDER=mock).
+  /// URL halaman pembayaran Midtrans Snap.
   final String? redirectUrl;
 
-  /// 'midtrans' atau 'mock'.
   final String provider;
 }
 

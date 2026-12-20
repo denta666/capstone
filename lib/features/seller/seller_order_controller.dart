@@ -1,59 +1,67 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import '../../core/api/api_client.dart';
 import '../../data/product_repository.dart';
-import '../../models/order_record.dart';
 import '../../models/seller_order.dart';
 import '../account/auth_controller.dart';
 import '../account/order_controller.dart';
 
+/// Pesanan masuk untuk penjual, diambil dari server (GET /seller/orders).
+/// Perubahan status dikirim ke server (PATCH /seller/orders/:id/status);
+/// server yang mengatur urutan status, stok, dan status pesanan pembeli.
 class SellerOrderController extends ChangeNotifier {
   SellerOrderController._() {
-    final today = DateTime.now();
-    _orders.addAll([
-      SellerOrder(
-        id: 'EH-MITRA-001',
-        sellerEmail: AuthController.demoSellerEmail,
-        buyerName: 'Ayu Pratiwi',
-        buyerCity: 'Kota Bandung',
-        date: today.subtract(const Duration(days: 1)),
-        shipping: 10000,
-        status: SellerOrderStatus.baru,
-        lines: const [
-          SellerOrderLine(
-            name: 'Kompos Organik Premium',
-            unit: 'karung 5 kg',
-            qty: 2,
-            price: 45000,
-          ),
-        ],
-      ),
-      SellerOrder(
-        id: 'EH-MITRA-002',
-        sellerEmail: AuthController.demoSellerEmail,
-        buyerName: 'Rizky Maulana',
-        buyerCity: 'Kab. Tegal',
-        date: today.subtract(const Duration(days: 3)),
-        shipping: 12000,
-        status: SellerOrderStatus.selesai,
-        lines: const [
-          SellerOrderLine(
-            name: 'Kompos Granul Siap Pakai',
-            unit: 'kemasan 1 kg',
-            qty: 2,
-            price: 32000,
-          ),
-        ],
-      ),
-    ]);
+    AuthController.instance.addListener(_onAuthChanged);
   }
 
   static final SellerOrderController instance = SellerOrderController._();
 
   final List<SellerOrder> _orders = [];
-  final Map<String, String> _buyerOrderIdsBySellerOrderId = {};
-  final Map<String, List<String>> _productIdsBySellerOrderId = {};
+  bool _loading = false;
+  String? _sessionKey;
 
-  List<SellerOrder> forSeller(String email) {
-    final result = _orders.where((order) => order.sellerEmail == email).toList();
+  bool get loading => _loading;
+
+  void _onAuthChanged() {
+    final user = AuthController.instance.current;
+    final key = user == null ? null : '${user.email}|${user.role.name}';
+    if (key == _sessionKey) return;
+    _sessionKey = key;
+    if (AuthController.instance.isSeller) {
+      unawaited(load());
+    } else if (_orders.isNotEmpty) {
+      _orders.clear();
+      notifyListeners();
+    }
+  }
+
+  static int _i(dynamic v) => v is num ? v.toInt() : int.parse(v.toString());
+
+  static SellerOrder _fromJson(Map<String, dynamic> j) => SellerOrder(
+        id: j['id'].toString(),
+        sellerEmail: (j['sellerEmail'] ?? '').toString(),
+        buyerName: (j['buyerName'] ?? 'Pembeli').toString(),
+        buyerCity: (j['buyerCity'] ?? '').toString(),
+        date: DateTime.parse(j['date'].toString()).toLocal(),
+        shipping: _i(j['shipping']),
+        status: SellerOrderStatus.values.byName(j['status'].toString()),
+        lines: [
+          for (final l in (j['lines'] as List))
+            SellerOrderLine(
+              name: l['name'].toString(),
+              unit: (l['unit'] ?? '').toString(),
+              qty: _i(l['qty']),
+              price: _i(l['price']),
+            ),
+        ],
+      );
+
+  /// Semua pesanan milik penjual yang sedang masuk, terbaru di atas.
+  /// Parameter [email] dipertahankan supaya layar lama tetap kompatibel;
+  /// server sudah membatasi data hanya untuk penjual yang login.
+  List<SellerOrder> forSeller([String? email]) {
+    final result = List<SellerOrder>.from(_orders);
     result.sort((a, b) => b.date.compareTo(a.date));
     return result;
   }
@@ -65,85 +73,48 @@ class SellerOrderController extends ChangeNotifier {
     return null;
   }
 
-  /// Pesanan penjual yang berasal dari satu pesanan pembeli.
-  List<SellerOrder> forBuyerOrder(String buyerOrderId) => _orders
-      .where((order) =>
-        _buyerOrderIdsBySellerOrderId[order.id] == buyerOrderId)
-      .toList(growable: false);
-
-  /// Memecah pesanan pembeli per penjual lalu memasukkannya sebagai pesanan
-  /// baru. Produk contoh tanpa pemilik dialihkan ke akun mitra demo supaya
-  /// alur demo tetap bisa dicoba sampai selesai.
-  void createFromBuyerOrder(OrderRecord order) {
-    if (forBuyerOrder(order.id).isNotEmpty) return; // jangan dobel
-
-    final groups = <String, List<OrderLine>>{};
-    for (final line in order.lines) {
-      final product = ProductRepository.instance.byId(line.productId);
-      final seller = product?.ownerEmail ?? AuthController.demoSellerEmail;
-      groups.putIfAbsent(seller, () => []).add(line);
-    }
-
-    final address = order.address;
-    final buyerCity = (address == null || address.city.isEmpty)
-        ? 'Ambil sendiri'
-        : address.city;
-
-    var index = 0;
-    groups.forEach((seller, lines) {
-      index++;
-      final sellerOrderId =
-          groups.length == 1 ? order.id : '${order.id}-$index';
-      _orders.add(
-        SellerOrder(
-          id: sellerOrderId,
-          sellerEmail: seller,
-          buyerName: address?.recipient ?? 'Pembeli',
-          buyerCity: buyerCity,
-          date: order.date,
-          // Ongkir hanya dicatat sekali (di pesanan penjual pertama).
-          shipping: index == 1 ? order.shipping : 0,
-          status: SellerOrderStatus.baru,
-          lines: [
-            for (final l in lines)
-              SellerOrderLine(
-                name: l.name,
-                unit: l.unit,
-                qty: l.qty,
-                price: l.price,
-              ),
-          ],
-        ),
-      );
-      _buyerOrderIdsBySellerOrderId[sellerOrderId] = order.id;
-      _productIdsBySellerOrderId[sellerOrderId] =
-          lines.map((line) => line.productId).toList(growable: false);
-    });
+  Future<void> load() async {
+    if (!AuthController.instance.isSeller) return;
+    _loading = true;
     notifyListeners();
+    try {
+      final d = await ApiClient.instance.send('GET', '/seller/orders');
+      final list = d is Map ? d['items'] : d;
+      _orders
+        ..clear()
+        ..addAll([
+          for (final j in (list as List)) _fromJson(j as Map<String, dynamic>),
+        ]);
+    } on ApiException {
+      // Data lama tetap tampil kalau server tidak terjangkau.
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
   }
 
-  void updateStatus(String id, SellerOrderStatus status) {
-    final index = _orders.indexWhere((order) => order.id == id);
-    if (index < 0) return;
-    final old = _orders[index];
-    if (old.status == status) return;
-
-    _orders[index] = old.copyWith(status: status);
-
-    // Pesanan dibatalkan penjual: stok dikembalikan.
-    if (status == SellerOrderStatus.dibatalkan) {
-      final productIds = _productIdsBySellerOrderId[old.id] ?? const [];
-      for (var i = 0; i < old.lines.length && i < productIds.length; i++) {
-        ProductRepository.instance
-            .adjustStock(productIds[i], old.lines[i].qty);
+  /// Mengembalikan pesan error, atau null kalau berhasil.
+  Future<String?> updateStatus(String id, SellerOrderStatus status) async {
+    try {
+      final d = await ApiClient.instance.send(
+        'PATCH',
+        '/seller/orders/$id/status',
+        body: {'status': status.name},
+      );
+      final updated = _fromJson(d as Map<String, dynamic>);
+      final i = _orders.indexWhere((o) => o.id == id);
+      if (i >= 0) {
+        _orders[i] = updated;
+      } else {
+        _orders.add(updated);
       }
-    }
-
-    notifyListeners();
-
-    final buyerOrderId = _buyerOrderIdsBySellerOrderId[old.id];
-    if (buyerOrderId != null) {
-      OrderController.instance.syncFromSeller(buyerOrderId);
+      notifyListeners();
+      // Stok (kalau dibatalkan) dan status pesanan pembeli berubah di server.
+      unawaited(ProductRepository.instance.load());
+      unawaited(OrderController.instance.load());
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
     }
   }
 }

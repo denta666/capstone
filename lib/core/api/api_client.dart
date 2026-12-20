@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 /// Alamat backend.
@@ -37,9 +38,10 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Klien HTTP dengan token login. Token disimpan di memori: setelah aplikasi
-/// ditutup, pengguna masuk lagi. Kalau access token kedaluwarsa (401), klien
-/// otomatis memperbaruinya dengan refresh token, lalu mengulang permintaan.
+/// Klien HTTP dengan token login. Access token hanya di memori; refresh token
+/// disimpan di penyimpanan aman perangkat supaya pengguna tetap masuk setelah
+/// aplikasi ditutup. Kalau access token kedaluwarsa (401), klien otomatis
+/// memperbaruinya dengan refresh token, lalu mengulang permintaan.
 class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
@@ -49,14 +51,43 @@ class ApiClient {
 
   bool get hasToken => _access != null;
 
+  static const _refreshKey = 'eh_refresh_token';
+  static const _storage = FlutterSecureStorage();
+
   void setTokens(String access, String refresh) {
     _access = access;
     _refresh = refresh;
+    unawaited(_save(refresh));
   }
 
   void clear() {
     _access = null;
     _refresh = null;
+    unawaited(_save(null));
+  }
+
+  Future<void> _save(String? refresh) async {
+    try {
+      if (refresh == null) {
+        await _storage.delete(key: _refreshKey);
+      } else {
+        await _storage.write(key: _refreshKey, value: refresh);
+      }
+    } catch (_) {
+      // Penyimpanan tidak tersedia: pengguna cukup masuk lagi nanti.
+    }
+  }
+
+  /// Memulihkan sesi dari refresh token yang tersimpan. True kalau berhasil.
+  Future<bool> restore() async {
+    try {
+      final saved = await _storage.read(key: _refreshKey);
+      if (saved == null || saved.isEmpty) return false;
+      _refresh = saved;
+      return await _refreshTokens();
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Mengembalikan hasil JSON (Map / List / null). Melempar [ApiException]

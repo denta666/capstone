@@ -14,12 +14,19 @@ class SellerOrderDetailScreen extends StatelessWidget {
 
   final String orderId;
 
-  void _advance(BuildContext context, SellerOrder o, SellerOrderStatus next) {
-    SellerOrderController.instance.updateStatus(o.id, next);
+  Future<void> _advance(
+    BuildContext context,
+    SellerOrder o,
+    SellerOrderStatus next,
+  ) async {
+    final error = await SellerOrderController.instance.updateStatus(o.id, next);
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text('Status diubah menjadi ${next.label}')),
+        SnackBar(
+          content: Text(error ?? 'Status diubah menjadi ${next.label}'),
+        ),
       );
   }
 
@@ -45,7 +52,7 @@ class SellerOrderDetailScreen extends StatelessWidget {
       ),
     );
     if (ok == true && context.mounted) {
-      _advance(context, o, SellerOrderStatus.dibatalkan);
+      await _advance(context, o, SellerOrderStatus.dibatalkan);
     }
   }
 
@@ -240,7 +247,7 @@ class SellerOrderDetailScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Pendapatan di laporan dihitung dari subtotal produk (tanpa ongkir) pada pesanan berstatus Selesai. Menerima pesanan belum mengurangi stok di versi demo ini. Semua data adalah contoh.',
+                'Pendapatan di laporan dihitung dari subtotal produk (tanpa ongkir) pada pesanan berstatus Selesai.',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.4,

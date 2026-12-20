@@ -8,11 +8,9 @@ import '../models/product.dart';
 import 'dummy_data.dart';
 
 /// Katalog produk dari backend (GET /products). Penjual mengelola produknya
-/// lewat /seller/products. Data contoh (DummyData) hanya tampil sementara
-/// kalau server belum terjangkau; begitu server menjawab, diganti data server.
+/// lewat /seller/products.
 class ProductRepository extends ChangeNotifier {
   ProductRepository._() {
-    _products.addAll(DummyData.products);
     // Muat ulang saat pengguna masuk/keluar (penjual melihat produk miliknya).
     AuthController.instance.addListener(_onAuthChanged);
   }
@@ -23,9 +21,10 @@ class ProductRepository extends ChangeNotifier {
   String? _lastEmail;
 
   void _onAuthChanged() {
-    final email = AuthController.instance.current?.email;
-    if (email == _lastEmail) return;
-    _lastEmail = email;
+    final user = AuthController.instance.current;
+    final key = user == null ? null : '${user.email}|${user.role.name}';
+    if (key == _lastEmail) return;
+    _lastEmail = key;
     unawaited(load());
   }
 

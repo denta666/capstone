@@ -4,7 +4,6 @@ import '../../core/theme/input_style.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/primary_button.dart';
 import 'auth_controller.dart';
-import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 /// Mengembalikan true lewat Navigator.pop kalau login berhasil.
@@ -41,12 +40,9 @@ class _LoginScreenState extends State<LoginScreen> {
       _loading = true;
       _error = null;
     });
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
 
     final err = await AuthController.instance.login(_email.text, _password.text);
-    if(!mounted) return;
-    
+    if (!mounted) return;
     if (err != null) {
       setState(() {
         _loading = false;
@@ -62,12 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
       MaterialPageRoute(builder: (_) => const RegisterScreen()),
     );
     if (ok == true && mounted) Navigator.of(context).pop(true);
-  }
-
-  void _fillDemo(String email, String password) {
-    _email.text = email;
-    _password.text = password;
-    setState(() => _error = null);
   }
 
   @override
@@ -184,17 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ],
 
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ForgotPasswordScreen(),
-                    ),
-                  ),
-                  child: const Text('Lupa kata sandi?'),
-                ),
-              ),
+              const SizedBox(height: 16),
               PrimaryButton(
                 label: 'Masuk',
                 loading: _loading,
@@ -213,59 +193,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('Daftar'),
                   ),
                 ],
-              ),
-
-              // ---------- Akun demo ----------
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Akun demo',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Login di sini simulasi lokal dan bukan sistem autentikasi produksi. Data hilang saat aplikasi ditutup.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.4,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ActionChip(
-                          label: const Text('Isi akun Pembeli'),
-                          onPressed: () => _fillDemo(
-                            AuthController.demoBuyerEmail,
-                            AuthController.demoBuyerPassword,
-                          ),
-                        ),
-                        ActionChip(
-                          label: const Text('Isi akun Penjual'),
-                          onPressed: () => _fillDemo(
-                            AuthController.demoSellerEmail,
-                            AuthController.demoSellerPassword,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
               ),
             ],
           ),

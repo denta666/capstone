@@ -45,6 +45,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
   @override
   void initState() {
     super.initState();
+    AuthController.instance.refreshStatus();
     final user = AuthController.instance.current;
     if (user != null) {
       _phone.text = user.phone;
@@ -102,10 +103,8 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
     if (!formOk || !agreeOk) return;
 
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
 
-    final err = AuthController.instance.submitSellerApplication(
+    final err = await AuthController.instance.submitSellerApplication(
       SellerApplication(
         email: user.email,
         storeName: _store.text.trim().isEmpty
@@ -123,6 +122,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
         status: ApplicationStatus.menunggu,
       ),
     );
+    if (!mounted) return;
 
     setState(() => _loading = false);
     if (err != null) {
@@ -130,7 +130,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
       return;
     }
     _reapply = false;
-    _say('Pengajuan terkirim. Menunggu verifikasi (simulasi).');
+    _say('Pengajuan terkirim. Admin akan memeriksa datamu.');
   }
 
   // ======================= Tampilan =======================
@@ -299,60 +299,15 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
           const SizedBox(height: 16),
           _summaryCard(app),
           const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.science_outlined,
-                        size: 20, color: AppColors.warning),
-                    SizedBox(width: 8),
-                    Text(
-                      'Simulasi verifikasi admin',
-                      style:
-                          TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Hanya untuk demo. Di sistem nyata, admin memeriksa data dan dokumen usaha, lalu memutuskan. Tombol ini menggantikan peran admin.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Tolak',
-                        outlined: true,
-                        onPressed: () => AuthController.instance
-                            .demoDecideApplication(user.email, approve: false),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: PrimaryButton(
-                        label: 'Setujui',
-                        onPressed: () => AuthController.instance
-                            .demoDecideApplication(user.email, approve: true),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          PrimaryButton(
+            label: 'Periksa status',
+            icon: Icons.refresh_rounded,
+            outlined: true,
+            onPressed: () async {
+              await AuthController.instance.refreshStatus();
+              if (!mounted) return;
+              _say('Status diperbarui.');
+            },
           ),
         ],
       ),

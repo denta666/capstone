@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../data/dummy_data.dart';
+import '../../data/product_repository.dart';
 import '../../data/guide_data.dart';
-import '../../models/product.dart';
 import 'chat_models.dart';
 
 class EcoBotReply {
@@ -11,12 +10,12 @@ class EcoBotReply {
   final List<BotAction> actions;
 }
 
-/// Jawaban berbasis aturan kata kunci (DUMMY, bukan AI sungguhan).
+/// Jawaban berbasis aturan kata kunci (bukan AI generatif).
 class EcoBotEngine {
   EcoBotEngine._();
 
   static const String greeting =
-      'Halo! Aku EcoBot, asisten demo EcoHome. Aku bisa membantu soal membuat kompos: bahan apa yang boleh dipakai, cara mencampur, mengatasi bau atau lalat, mengenali kompos yang sudah matang, sampai cara menjualnya. Mau mulai dari mana?';
+      'Halo! Aku EcoBot, asisten EcoHome. Aku bisa membantu soal membuat kompos: bahan apa yang boleh dipakai, cara mencampur, mengatasi bau atau lalat, mengenali kompos yang sudah matang, sampai cara menjualnya. Mau mulai dari mana?';
 
   static const List<String> quickQuestions = [
     'Bagaimana cara membuat kompos?',
@@ -29,9 +28,6 @@ class EcoBotEngine {
   static List<BotAction> get startActions => [
         BotAction.guide(GuideData.compost),
       ];
-
-  static Product _product(String id) =>
-      DummyData.products.firstWhere((p) => p.id == id);
 
   static EcoBotReply reply(String input) {
     final cleaned =
@@ -169,12 +165,13 @@ class EcoBotEngine {
 
     // ---- Belanja ----
     if (has(['beli', 'belanja', 'toko', 'produk', 'marketplace'])) {
+      final picks = ProductRepository.instance.featured.take(3).toList();
       return EcoBotReply(
-        'Di Marketplace ada kompos dan perlengkapan pengomposan. Ini beberapa contoh produk (data demo):',
+        picks.isEmpty
+            ? 'Buka Marketplace untuk melihat kompos yang dijual para penjual.'
+            : 'Di Marketplace ada kompos dari para penjual. Ini beberapa di antaranya:',
         [
-          BotAction.product(_product('p1')),
-          BotAction.product(_product('p2')),
-          BotAction.product(_product('p7')),
+          for (final p in picks) BotAction.product(p),
           BotAction.tab(1, 'Lihat semua produk', Icons.storefront_rounded),
         ],
       );
@@ -197,7 +194,7 @@ class EcoBotEngine {
 
     // ---- Tidak dikenali ----
     return EcoBotReply(
-      'Maaf, aku belum paham pertanyaan itu. Aku masih versi demo berbasis aturan, jadi hanya mengenali topik tertentu. Coba tanyakan tentang cara membuat kompos, bahan yang boleh dipakai, bau atau lalat, tanda kompos matang, atau cara menjual hasilnya.',
+      'Maaf, aku belum paham pertanyaan itu. Aku berbasis aturan sederhana, jadi hanya mengenali topik tertentu. Coba tanyakan tentang cara membuat kompos, bahan yang boleh dipakai, bau atau lalat, tanda kompos matang, atau cara menjual hasilnya.',
     );
   }
 }

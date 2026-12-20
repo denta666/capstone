@@ -301,15 +301,6 @@ class SellerDashboardScreen extends StatelessWidget {
                   ),
                 ),
 
-              const SizedBox(height: 16),
-              const Text(
-                'Data pesanan adalah contoh untuk demo. Pesanan dari pembeli belum masuk otomatis ke dashboard karena belum ada backend.',
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: AppColors.textSecondary,
-                ),
-              ),
             ],
           ),
         );

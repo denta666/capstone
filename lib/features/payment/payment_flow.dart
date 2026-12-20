@@ -6,7 +6,6 @@ import '../../core/utils/format.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../models/order_record.dart';
 import '../account/order_controller.dart';
-import 'payment_screen.dart';
 import 'payment_service.dart';
 
 /// Menjalankan alur pembayaran satu pesanan:
@@ -41,25 +40,13 @@ Future<void> payOrder({
   if (!navigator.mounted) return;
 
   try {
-    if (session.provider == 'mock' || session.redirectUrl == null) {
-      // Mode simulasi di server: pakai layar simulasi, lalu kabari server.
-      final result = await navigator.push<PaymentResult>(
-        MaterialPageRoute(
-          builder: (_) => PaymentScreen(order: order, session: session),
-        ),
-      );
-      if (result == null) {
-        say('Pembayaran belum selesai. Lanjutkan dari Akun > Riwayat transaksi.');
-        return;
-      }
-      await ApiClient.instance.send(
-        'POST',
-        '/orders/${order.id}/payment/simulate',
-        body: {'result': result.name},
-      );
-      await OrderController.instance.load();
-    } else {
-      final opened = await _openSnap(session.redirectUrl!);
+    final url = session.redirectUrl;
+    if (url == null || url.isEmpty) {
+      say('Layanan pembayaran belum siap. Coba lagi nanti.');
+      return;
+    }
+    {
+      final opened = await _openSnap(url);
       if (!opened) {
         say('Tidak bisa membuka halaman pembayaran. Coba lagi dari Riwayat transaksi.');
         return;
@@ -67,7 +54,7 @@ Future<void> payOrder({
       if (!navigator.mounted) return;
       final paid = await navigator.push<bool>(
         MaterialPageRoute(
-          builder: (_) => _PaymentWaitScreen(order: order, url: session.redirectUrl!),
+          builder: (_) => _PaymentWaitScreen(order: order, url: url),
         ),
       );
       if (paid != true) {
@@ -104,16 +91,59 @@ Future<bool> _openSnap(String url) async {
 }
 
 /// Layar tunggu: halaman Midtrans dibuka di browser, pembeli kembali ke sini
-/// setelah selesai membayar. Mengembalikan true kalau pembeli menekan
-/// "Saya sudah bayar".
-class _PaymentWaitScreen extends StatelessWidget {
+/// setelah selesai membayar. Saat aplikasi dibuka kembali, status dicek
+/// otomatis ke server; tombol "Saya sudah bayar" tetap ada sebagai cadangan.
+/// Mengembalikan true kalau pembayaran sudah dicek atau pembeli menekan tombol.
+class _PaymentWaitScreen extends StatefulWidget {
   const _PaymentWaitScreen({required this.order, required this.url});
 
   final OrderRecord order;
   final String url;
 
   @override
+  State<_PaymentWaitScreen> createState() => _PaymentWaitScreenState();
+}
+
+class _PaymentWaitScreenState extends State<_PaymentWaitScreen>
+    with WidgetsBindingObserver {
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _autoCheck();
+  }
+
+  Future<void> _autoCheck() async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      final latest = await OrderController.instance.syncPayment(widget.order.id);
+      if (!mounted) return;
+      if (latest.status != OrderStatus.menungguPembayaran) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (_) {
+      // Belum ada kabar: pembeli bisa menekan tombol secara manual.
+    } finally {
+      _checking = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final order = widget.order;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pembayaran'),
@@ -145,7 +175,7 @@ class _PaymentWaitScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           const Text(
-            'Halaman pembayaran Midtrans dibuka di browser. Selesaikan pembayaran di sana, lalu kembali ke sini dan tekan "Saya sudah bayar".',
+            'Halaman pembayaran Midtrans dibuka di browser. Selesaikan pembayaran di sana, lalu kembali ke sini. Status akan dicek otomatis.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, height: 1.45, color: AppColors.textSecondary),
           ),
@@ -160,7 +190,7 @@ class _PaymentWaitScreen extends StatelessWidget {
             label: 'Buka halaman pembayaran lagi',
             icon: Icons.open_in_new_rounded,
             outlined: true,
-            onPressed: () => _openSnap(url),
+            onPressed: () => _openSnap(widget.url),
           ),
           const SizedBox(height: 10),
           PrimaryButton(

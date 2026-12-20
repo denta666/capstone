@@ -69,20 +69,27 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (!formOk || _rating == 0) return;
 
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-
-    FeedbackController.instance.submit(
-      AppFeedback(
-        id: FeedbackController.instance.newId(),
-        email: AuthController.instance.current?.email ?? '',
-        rating: _rating,
-        category: _category,
-        message: _message.text.trim(),
-        createdAt: DateTime.now(),
-        screenshotPath: _screenshot,
-      ),
+    List<int>? bytes;
+    final shot = _screenshot;
+    if (shot != null) {
+      try {
+        bytes = await XFile(shot).readAsBytes();
+      } catch (_) {
+        bytes = null;
+      }
+    }
+    final error = await FeedbackController.instance.submit(
+      rating: _rating,
+      category: _category,
+      message: _message.text.trim(),
+      screenshotBytes: bytes,
     );
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
 
     setState(() {
       _loading = false;
@@ -286,7 +293,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           _screenshotPicker(),
           const SizedBox(height: 12),
           const Text(
-            'Feedback disimpan lokal untuk demo dan belum dikirim ke server.',
+            'Feedback dikirim ke tim EcoHome dan dipakai untuk memperbaiki aplikasi.',
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
           ),
           ListenableBuilder(
