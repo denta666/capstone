@@ -138,7 +138,8 @@ class _SellerBalanceScreenState extends State<SellerBalanceScreen> {
         const SizedBox(height: 12),
         Text(
           'Pencairan dilakukan manual oleh admin (kira-kira sekali seminggu). '
-          'Saldo masuk setelah pesanan berstatus Selesai dan melewati masa tahan. '
+          'Saldo dihitung dari pesanan pembayaran online (non-COD) yang sudah '
+          'berstatus Selesai dan melewati masa tahan. '
           'Minimum pencairan ${formatRupiah(_n('minAmount'))}'
           '${commission > 0 ? ', komisi platform $commission%' : ''}. '
           'Ongkir ikut dihitung ke saldo kamu.',

@@ -53,6 +53,12 @@ class ReviewController extends ChangeNotifier {
   bool hasReviewed(String orderId, String productId) =>
       _reviewed.contains('$orderId|$productId');
 
+  /// Bersihkan penanda ulasan sesi pengguna saat keluar akun.
+  void clearSession() {
+    _reviewed.clear();
+    notifyListeners();
+  }
+
   /// Mengembalikan pesan error, atau null kalau berhasil.
   Future<String?> add(ProductReview review) async {
     if (review.stars < 1 || review.stars > 5) return 'Pilih jumlah bintang';

@@ -3,6 +3,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/input_style.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/primary_button.dart';
+import 'auth_controller.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -25,10 +26,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || !_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    final error = await AuthController.instance.forgotPassword(_email.text);
     if (!mounted) return;
+    if (error != null) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     setState(() {
       _loading = false;
       _sent = true;
@@ -73,7 +81,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 8),
               Text(
                 _sent
-                    ? 'Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan dikirim.\n\nSimulasi: tidak ada email yang benar-benar dikirim.'
+                    ? 'Jika email terdaftar, kami telah mengirim tautan untuk mengatur ulang kata sandi (berlaku 30 menit). Periksa kotak masuk atau folder spam kamu.'
                     : 'Masukkan email akunmu. Kami akan mengirim tautan untuk mengatur ulang kata sandi.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -98,7 +106,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 ),
                 const SizedBox(height: 20),
                 PrimaryButton(
-                  label: 'Kirim Tautan (simulasi)',
+                  label: 'Kirim Tautan Reset',
                   loading: _loading,
                   onPressed: _submit,
                 ),

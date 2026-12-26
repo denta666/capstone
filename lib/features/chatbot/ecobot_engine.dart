@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/product_repository.dart';
 import '../../data/guide_data.dart';
+import '../account/auth_controller.dart';
 import 'chat_models.dart';
 
 class EcoBotReply {
@@ -157,7 +158,8 @@ class EcoBotEngine {
             7,
             label: 'Panduan: mengemas hasil',
           ),
-          BotAction.tab(2, 'Catatan produksi', Icons.edit_note_rounded),
+          if (AuthController.instance.isSeller)
+            BotAction.tab(2, 'Catatan produksi', Icons.edit_note_rounded),
           BotAction.tab(1, 'Buka Marketplace', Icons.storefront_rounded),
         ],
       );

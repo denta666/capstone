@@ -19,6 +19,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _phone;
   late final TextEditingController _address;
 
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
@@ -36,18 +38,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
-    AuthController.instance.updateProfile(
+  Future<void> _save() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final error = await AuthController.instance.updateProfile(
       name: _name.text,
       phone: _phone.text,
       address: _address.text,
     );
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Profil diperbarui')),
-    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (error != null) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    navigator.pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Profil diperbarui')));
   }
 
   @override
@@ -129,9 +141,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: PrimaryButton(
-              label: 'Simpan Perubahan',
+              label: _saving ? 'Menyimpan...' : 'Simpan Perubahan',
               icon: Icons.check_rounded,
-              onPressed: _save,
+              onPressed: _saving ? null : _save,
             ),
           ),
         ),

@@ -1,53 +1,60 @@
 # EcoHome
 
-Aplikasi marketplace Flutter untuk produk olahan sampah organik (kompos) dengan sisi pembeli dan penjual. Ditujukan untuk ibu rumah tangga dan pelaku usaha kecil. Proyek capstone.
-
-> Status: **prototipe**. Semua data disimpan di memori dan hilang saat aplikasi ditutup. Pembayaran masih simulasi. Belum ada backend.
+Aplikasi marketplace Flutter untuk produk olahan sampah organik (kompos) dengan sisi pembeli dan penjual. Terhubung ke backend **`ecohome-backend`** (NestJS + PostgreSQL + Midtrans Snap + FastAPI model deteksi kompos). Proyek capstone.
 
 ## Fitur
 
 **Pembeli**
-- Katalog, pencarian, urut harga/rating, detail produk
-- Keranjang dan checkout (alamat, kurir, metode bayar, catatan penjual)
-- Alur pembayaran simulasi (transfer bank, e-wallet, QRIS, COD)
-- Riwayat transaksi dan status pesanan
+- Katalog, pencarian, filter harga, urut harga/rating, detail produk
+- Keranjang (lokal) dan checkout (alamat, kurir, metode bayar, catatan penjual)
+- Pembayaran online via Midtrans Snap (transfer bank, e-wallet, QRIS) dan COD
+- Riwayat transaksi dan status pesanan dari server
 - Ulasan dan rating produk setelah pesanan selesai
-- Panduan mengolah sampah, catatan produksi, EcoBot, feedback aplikasi
+- Panduan mengolah sampah (progres tersinkron ke server), catatan produksi, EcoBot (rule-based), feedback aplikasi
 
 **Penjual / mitra**
-- Pendaftaran mudah (tanpa toko atau izin usaha), verifikasi simulasi
-- Tambah/ubah produk dengan foto, kelola stok
+- Pendaftaran mudah, verifikasi lewat panel admin web (`/admin`)
+- Tambah/ubah produk dengan unggah foto dan deteksi kompos (`POST /photo-check`), kelola stok
 - Pesanan masuk, ubah status, laporan penjualan
-- Stok berkurang saat pesanan dibuat dan kembali saat dibatalkan
+- Saldo & riwayat pencairan dana (pesanan pembayaran online/non-COD yang sudah selesai & melewati masa tahan)
+- Rekening bank pencairan dan hapus akun
 
 ## Struktur folder
 
 ```
 lib/
-├── core/        tema, widget bersama, utilitas
-├── data/        data contoh dan ProductRepository
+├── core/        klien API, tema, widget bersama, utilitas
+├── data/        data panduan/kategori dan ProductRepository
 ├── models/      model data (produk, pesanan, ulasan, dll.)
 ├── features/    satu folder per fitur (account, cart, seller, reviews, ...)
 └── navigation/  navigasi utama
-test/            unit test dasar
+test/            unit test
 ```
 
 State memakai `ChangeNotifier` singleton (misalnya `OrderController.instance`).
 
 ## Menjalankan
 
-```
+1. Jalankan backend `ecohome-backend` (default di port **`3100`**).
+2. Jalankan aplikasi Flutter:
+
+```bash
 flutter pub get
-flutter run          # pilih perangkat
+flutter run          # Chrome/Windows: localhost:3100, Emulator Android: 10.0.2.2:3100
 flutter analyze
 flutter test
 ```
 
+Untuk perangkat HP asli dalam satu jaringan Wi-Fi:
+
+```bash
+flutter run --dart-define=API_BASE=http://<IP_LAPTOP>:3100/api/v1
+```
+
 Android/iOS memerlukan izin kamera dan galeri (sudah diatur untuk `image_picker`).
 
-## Rencana berikutnya
+## Catatan
 
-- Backend dan database (misalnya Firebase)
-- Midtrans Snap sungguhan. Server Key harus disimpan di backend, bukan di aplikasi
-- Panel admin berbasis web
-- Notifikasi status pesanan
+- Server Key Midtrans disimpan di backend (`ecohome-backend`), bukan di aplikasi.
+- EcoBot saat ini masih berbasis aturan kata kunci lokal (bukan LLM).
+- Panel admin web tersedia di `http://localhost:3100/admin`.

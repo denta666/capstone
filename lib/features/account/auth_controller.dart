@@ -6,6 +6,8 @@ import '../../core/api/api_client.dart';
 import '../../models/seller_application.dart';
 import '../../models/user_account.dart';
 import '../cart/cart_controller.dart';
+import '../production/learning_progress.dart';
+import '../reviews/review_controller.dart';
 import 'order_controller.dart';
 
 /// Autentikasi dan pengajuan penjual lewat backend.
@@ -78,6 +80,7 @@ class AuthController extends ChangeNotifier {
     _application = null;
     notifyListeners();
     unawaited(OrderController.instance.load());
+    unawaited(LearningProgress.instance.load());
     unawaited(_loadApplication());
   }
 
@@ -92,6 +95,7 @@ class AuthController extends ChangeNotifier {
       _application = null;
       notifyListeners();
       unawaited(OrderController.instance.load());
+      unawaited(LearningProgress.instance.load());
       unawaited(_loadApplication());
     } on ApiException catch (e) {
       // Akun dihapus atau token tidak berlaku lagi: bersihkan sesi tersimpan.
@@ -141,6 +145,21 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Mengirim permintaan tautan atur ulang kata sandi ke server.
+  /// Mengembalikan pesan error, atau null kalau permintaan berhasil diterima.
+  Future<String?> forgotPassword(String email) async {
+    try {
+      await ApiClient.instance.send(
+        'POST',
+        '/auth/forgot-password',
+        body: {'email': email.trim().toLowerCase()},
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
+  }
+
   /// Menghapus akun di server (DELETE /account) setelah memastikan kata sandi.
   /// Mengembalikan pesan error, atau null kalau berhasil (otomatis keluar).
   Future<String?> deleteAccount(String password) async {
@@ -158,42 +177,50 @@ class AuthController extends ChangeNotifier {
   }
 
   void logout() {
-    // Keranjang dan pesanan hanya untuk pengguna yang login.
+    // Keranjang, pesanan, progres belajar, dan status ulasan dibersihkan saat keluar.
     CartController.instance.clear();
     OrderController.instance.clear();
+    LearningProgress.instance.clear();
+    ReviewController.instance.clearSession();
     ApiClient.instance.clear();
     _current = null;
     _application = null;
     notifyListeners();
   }
 
-  void updateProfile({
+  /// Memperbarui profil di server. Mengembalikan pesan error, atau null bila berhasil.
+  Future<String?> updateProfile({
     required String name,
     required String phone,
     required String address,
-  }) {
-    final cur = _current;
-    if (cur == null) return;
-    _current = cur.copyWith(
-      name: name.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
+  }) async {
+    final prev = _current;
+    if (prev == null) return 'Masuk dulu untuk mengubah profil';
+    final nextName = name.trim();
+    final nextPhone = phone.trim();
+    final nextAddress = address.trim();
+    _current = prev.copyWith(
+      name: nextName,
+      phone: nextPhone,
+      address: nextAddress,
     );
     notifyListeners();
-    // Simpan ke server di latar belakang.
-    unawaited(
-      ApiClient.instance
-          .send(
-            'PATCH',
-            '/auth/me',
-            body: {
-              'name': name.trim(),
-              if (phone.trim().isNotEmpty) 'phone': phone.trim(),
-              'address': address.trim(),
-            },
-          )
-          .then<void>((_) {}, onError: (_) {}),
-    );
+    try {
+      await ApiClient.instance.send(
+        'PATCH',
+        '/auth/me',
+        body: {
+          'name': nextName,
+          if (nextPhone.isNotEmpty) 'phone': nextPhone,
+          'address': nextAddress,
+        },
+      );
+      return null;
+    } on ApiException catch (e) {
+      _current = prev;
+      notifyListeners();
+      return e.message;
+    }
   }
 
   // ======================= Pengajuan penjual =======================

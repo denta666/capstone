@@ -15,13 +15,16 @@ class ProductionLogController extends ChangeNotifier {
   static final ProductionLogController instance = ProductionLogController._();
 
   final List<ProductionRecord> _items = [];
-  String? _sessionEmail;
+  String? _sessionKey;
 
   void _onAuthChanged() {
-    final email = AuthController.instance.current?.email;
-    if (email == _sessionEmail) return;
-    _sessionEmail = email;
-    if (email == null) {
+    final user = AuthController.instance.current;
+    final key = (user != null && AuthController.instance.isSeller)
+        ? '${user.email}|${user.role.name}'
+        : null;
+    if (key == _sessionKey) return;
+    _sessionKey = key;
+    if (key == null) {
       _items.clear();
       notifyListeners();
     } else {
@@ -80,7 +83,7 @@ class ProductionLogController extends ChangeNotifier {
       .fold(0.0, (sum, e) => sum + (e.yieldKg ?? 0));
 
   Future<void> load() async {
-    if (!AuthController.instance.isLoggedIn) return;
+    if (!AuthController.instance.isSeller) return;
     try {
       final d = await ApiClient.instance.send('GET', '/production-logs');
       final list = d is Map ? d['items'] : d;
