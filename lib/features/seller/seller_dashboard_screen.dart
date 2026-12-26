@@ -13,6 +13,7 @@ import 'seller_order_detail_screen.dart';
 import 'seller_orders_screen.dart';
 import 'seller_product_form_screen.dart';
 import 'seller_products_screen.dart';
+import 'seller_balance_screen.dart';
 import 'seller_report_screen.dart';
 import 'seller_widgets.dart';
 
@@ -179,6 +180,20 @@ class SellerDashboardScreen extends StatelessWidget {
                           _push(context, const SellerReportScreen()),
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: 'Saldo & pencairan',
+                      onTap: () =>
+                          _push(context, const SellerBalanceScreen()),
+                    ),
+                  ),
+                  const Spacer(),
                 ],
               ),
 
