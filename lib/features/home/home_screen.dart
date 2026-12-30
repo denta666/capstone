@@ -10,15 +10,11 @@ import '../../navigation/app_navigation.dart';
 import '../account/auth_controller.dart';
 import '../cart/cart_button.dart';
 import '../marketplace/product_detail_screen.dart';
+import '../notifications/notification_controller.dart';
+import '../notifications/notifications_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
-
-  void _info(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +29,47 @@ class HomeScreen extends StatelessWidget {
               child: Row(
                 children: [
                   const Expanded(child: _Greeting()),
-                  _RoundIconButton(
-                    tooltip: 'Notifikasi',
-                    icon: Icons.notifications_none_rounded,
-                    onTap: () => _info(context, 'Belum ada notifikasi baru'),
+                  AnimatedBuilder(
+                    animation: NotificationController.instance,
+                    builder: (context, _) {
+                      final unread = NotificationController.instance.unread;
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          _RoundIconButton(
+                            tooltip: 'Notifikasi',
+                            icon: unread > 0
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_none_rounded,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const NotificationsScreen(),
+                              ),
+                            ),
+                          ),
+                          if (unread > 0)
+                            Positioned(
+                              right: -2,
+                              top: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                  color: AppColors.danger,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Text(
+                                  unread > 99 ? '99+' : '$unread',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(width: 8),
                   const CartButton(),

@@ -5,7 +5,7 @@ import '../../core/widgets/app_image.dart';
 import '../../core/widgets/info_chip.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/progress_card.dart';
-import '../../data/guide_data.dart';
+import '../../data/guide_repository.dart';
 import '../../models/guide.dart';
 import '../../models/production_record.dart';
 import '../production_log/production_form_screen.dart';
@@ -32,7 +32,7 @@ class ProductionScreen extends StatelessWidget {
 
   /// Panduan yang sedang berjalan: prioritas yang terakhir dibuka.
   Guide? _continueGuide(LearningProgress p) {
-    final active = GuideData.all
+    final active = GuideRepository.instance.all
         .where((g) => p.started(g) && !p.isFinished(g))
         .toList();
     if (active.isEmpty) return null;
@@ -45,15 +45,14 @@ class ProductionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = LearningProgress.instance;
-
-    return ListenableBuilder(
-      listenable: progress,
+    return AnimatedBuilder(
+      animation: Listenable.merge([progress, GuideRepository.instance]),
       builder: (context, _) {
         final cont = _continueGuide(progress);
         final totalSteps =
-            GuideData.all.fold<int>(0, (s, g) => s + g.steps.length);
+            GuideRepository.instance.all.fold<int>(0, (s, g) => s + g.steps.length);
         final doneSteps =
-            GuideData.all.fold<int>(0, (s, g) => s + progress.stepsDone(g));
+            GuideRepository.instance.all.fold<int>(0, (s, g) => s + progress.stepsDone(g));
 
         return Scaffold(
           appBar: AppBar(title: const Text('Mulai Produksi')),
@@ -105,7 +104,7 @@ class ProductionScreen extends StatelessWidget {
 
               // ---------- Pilih panduan ----------
               const _Section('Pilih panduan'),
-              for (final g in GuideData.all) ...[
+              for (final g in GuideRepository.instance.all) ...[
                 _GuideCard(
                   guide: g,
                   progress: progress,
@@ -128,7 +127,7 @@ class ProductionScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    for (final g in GuideData.all)
+                    for (final g in GuideRepository.instance.all)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Column(
@@ -228,23 +227,38 @@ class ProductionScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   children: [
-                    _RecommendRow(
-                      guide: GuideData.compost,
-                      index: 4,
-                      onTap: () => _openStep(context, GuideData.compost, 4),
-                    ),
+                    if (GuideRepository.instance.all.isNotEmpty)
+                      _RecommendRow(
+                        guide: GuideRepository.instance.all.first,
+                        index: 4,
+                        onTap: () => _openStep(
+                          context,
+                          GuideRepository.instance.all.first,
+                          4,
+                        ),
+                      ),
                     const Divider(height: 1),
-                    _RecommendRow(
-                      guide: GuideData.compost,
-                      index: 5,
-                      onTap: () => _openStep(context, GuideData.compost, 5),
-                    ),
+                    if (GuideRepository.instance.all.isNotEmpty)
+                      _RecommendRow(
+                        guide: GuideRepository.instance.all.first,
+                        index: 5,
+                        onTap: () => _openStep(
+                          context,
+                          GuideRepository.instance.all.first,
+                          5,
+                        ),
+                      ),
                     const Divider(height: 1),
-                    _RecommendRow(
-                      guide: GuideData.compost,
-                      index: 7,
-                      onTap: () => _openStep(context, GuideData.compost, 7),
-                    ),
+                    if (GuideRepository.instance.all.isNotEmpty)
+                      _RecommendRow(
+                        guide: GuideRepository.instance.all.first,
+                        index: 7,
+                        onTap: () => _openStep(
+                          context,
+                          GuideRepository.instance.all.first,
+                          7,
+                        ),
+                      ),
                   ],
                 ),
               ),

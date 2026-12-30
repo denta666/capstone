@@ -169,14 +169,17 @@ class AuthController extends ChangeNotifier {
         '/account',
         body: {'password': password},
       );
-      logout();
+      logout(revokeRemote: false);
       return null;
     } on ApiException catch (e) {
       return e.message;
     }
   }
 
-  void logout() {
+  void logout({bool revokeRemote = true}) {
+    if (revokeRemote && ApiClient.instance.hasToken) {
+      unawaited(_revokeSession());
+    }
     // Keranjang, pesanan, progres belajar, dan status ulasan dibersihkan saat keluar.
     CartController.instance.clear();
     OrderController.instance.clear();
@@ -186,6 +189,14 @@ class AuthController extends ChangeNotifier {
     _current = null;
     _application = null;
     notifyListeners();
+  }
+
+  Future<void> _revokeSession() async {
+    try {
+      await ApiClient.instance.send('POST', '/auth/logout', retry: false);
+    } on ApiException catch (e) {
+      debugPrint('Gagal mencabut sesi di server saat logout: ${e.message}');
+    }
   }
 
   /// Memperbarui profil di server. Mengembalikan pesan error, atau null bila berhasil.

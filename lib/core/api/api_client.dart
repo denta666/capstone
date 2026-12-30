@@ -48,6 +48,7 @@ class ApiClient {
 
   String? _access;
   String? _refresh;
+  Future<bool>? _refreshing;
 
   bool get hasToken => _access != null;
 
@@ -190,18 +191,31 @@ class ApiClient {
     return data['url'].toString();
   }
 
-  Future<bool> _refreshTokens() async {
+  Future<bool> _refreshTokens() {
+    final active = _refreshing;
+    if (active != null) return active;
+    final pending = _performRefresh();
+    _refreshing = pending;
+    return pending.whenComplete(() {
+      if (identical(_refreshing, pending)) _refreshing = null;
+    });
+  }
+
+  Future<bool> _performRefresh() async {
+    final usedRefresh = _refresh;
+    if (usedRefresh == null) return false;
     try {
       final res = await http.post(
         Uri.parse('${ApiConfig.base}/auth/refresh'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refreshToken': _refresh}),
+        body: jsonEncode({'refreshToken': usedRefresh}),
       );
       if (res.statusCode != 200 && res.statusCode != 201) {
-        clear();
+        if (_refresh == usedRefresh) clear();
         return false;
       }
       final d = jsonDecode(res.body) as Map<String, dynamic>;
+      if (_refresh != usedRefresh) return false;
       setTokens(d['accessToken'] as String, d['refreshToken'] as String);
       return true;
     } catch (_) {

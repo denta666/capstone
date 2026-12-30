@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ecohome/data/guide_data.dart';
 
 /// Produk contoh untuk tes. Katalog asli datang dari server, jadi tes
 /// memasukkan produknya sendiri lewat ProductRepository.update.
@@ -84,6 +85,14 @@ http.Client _fakeServer({bool offline = false}) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Panduan produksi', () {
+    test('panduan lokal tersedia sebagai fallback', () {
+      expect(GuideData.all, isNotEmpty);
+      expect(GuideData.compost.steps, isNotEmpty);
+      expect(GuideData.compost.steps.first.checklist, isNotEmpty);
+    });
+  });
 
   group('Stok produk', () {
     test('adjustStock mengurangi dan menambah', () {
